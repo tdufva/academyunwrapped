@@ -1,0 +1,115 @@
+{
+  "profile": "https://research.aalto.fi/en/persons/tomi-slotte-dufva/",
+  "years": {
+    "2026": {
+      "checked": "2026-12-04",
+      "complete": true
+    }
+  },
+  "records": [
+    {
+      "id": "creative-mass-article",
+      "date": "2026",
+      "category": "publication",
+      "type": "Vertaisarvioitu artikkeli",
+      "title": "Creative MASS: Re-Worlding Post-AI Creativity",
+      "url": "https://research.aalto.fi/en/publications/creative-mass-re-worlding-post-ai-creativity/"
+    },
+    {
+      "id": "rethinking-steam",
+      "date": "2026-05-19",
+      "category": "publication",
+      "type": "Vertaisarvioitu kirjan luku",
+      "title": "Rethinking the “A” in STEAM: Insights from and for AI Literacy Education",
+      "url": "https://research.aalto.fi/en/publications/rethinking-the-a-in-steam-insights-from-and-for-ai-literacy-educa/"
+    },
+    {
+      "id": "dialoog-exhibition",
+      "date": "2026-03-02",
+      "category": "art",
+      "type": "Yhteisnäyttely, Viimsi Artium",
+      "title": "Dialoog / Mis meie vahel liigub",
+      "url": "https://research.aalto.fi/en/publications/dialoog-mis-meie-vahel-liigub/"
+    },
+    {
+      "id": "creative-mass-conference",
+      "date": "2026-08-18",
+      "category": "conference",
+      "type": "Konferenssiesitelmä, ECER",
+      "title": "Creative MASS: Re-worlding Post-AI Creativity",
+      "url": "https://research.aalto.fi/en/activities/creative-mass-re-worlding-post-al-creativity/"
+    },
+    {
+      "id": "us-art-teachers-naea",
+      "date": "2026-03-06",
+      "category": "conference",
+      "type": "Konferenssiesitelmä, NAEA",
+      "title": "U.S. Art Teachers on Technology, Media Arts, and AI: Research Findings",
+      "url": "https://research.aalto.fi/en/activities/us-art-teachers-on-technology-media-arts-and-ai-research-findings/"
+    },
+    {
+      "id": "taidekasvatuksen-kevatseminaari",
+      "date": "2026-05-18",
+      "category": "conference",
+      "type": "Seminaarin puheenjohtaja",
+      "title": "Taidekasvatuksen kevätseminaari",
+      "url": "https://research.aalto.fi/en/activities/taidekasvatuksen-kev%C3%A4tseminaari/"
+    },
+    {
+      "id": "craft-future-skill",
+      "date": "2026-09-26",
+      "category": "talk",
+      "type": "Kutsuttu esitelmä",
+      "title": "Käsityö tulevaisuustaitona tekoälyn jälkeisessä ajassa",
+      "url": "https://research.aalto.fi/fi/activities/craft-as-a-future-skill-in-the-post-ai-era/"
+    },
+    {
+      "id": "taku-kulttuurikahvit",
+      "date": "2026-11-26",
+      "category": "talk",
+      "type": "Julkinen verkkotilaisuus · TAKU",
+      "title": "TAKUn Kulttuurikahvit: Kulttuurityö tekoälyn jälkeisessä ajassa",
+      "url": "https://taku.fi/tapahtuma/takun-kulttuurikahvit-kulttuurityo-tekoalyn-jalkeisessa-ajassa/"
+    },
+    {
+      "id": "konstfack-visit",
+      "date": "2026",
+      "category": "other",
+      "type": "Tutkijavierailu",
+      "title": "Konstfack",
+      "url": "https://research.aalto.fi/en/activities/konstfack-3/"
+    },
+    {
+      "id": "finnish-national-agency-for-education",
+      "date": "2026",
+      "category": "other",
+      "type": "Asiantuntijaryhmän jäsen",
+      "title": "Opetushallitus",
+      "url": "https://research.aalto.fi/en/activities/finnish-national-agency-for-education-external-organisation-2/"
+    },
+    {
+      "id": "politics-of-the-machines",
+      "date": "2026",
+      "category": "other",
+      "type": "Akateeminen luottamustehtävä",
+      "title": "Politics of the Machines",
+      "url": "https://research.aalto.fi/en/activities/politics-of-the-machines-external-organisation-2/"
+    },
+    {
+      "id": "viimsi-press",
+      "date": "2026-03-05",
+      "category": "other",
+      "type": "Medianäkyvyys",
+      "title": "Galerii: Viimsi Artiumi uue näitused toovad kokku pikaaegsed teekaaslased",
+      "url": "https://research.aalto.fi/en/clippings/galerii-viimsi-artiumi-uue-n%C3%A4itused-toovad-kokku-pikaaegsed-teeka/"
+    },
+    {
+      "id": "okm-ai-literacy-framework",
+      "date": "2026",
+      "category": "other",
+      "type": "Viitekehyksen laatija · opetus- ja kulttuuriministeriö",
+      "title": "Osaaminen tekoälyn aikakaudella: Kansalaisten tekoälyosaamisen viitekehys",
+      "url": "https://julkaisut.valtioneuvosto.fi/server/api/core/bitstreams/f85fc441-983f-429f-934c-c19dae57d805/content#page=43"
+    }
+  ]
+}

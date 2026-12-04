@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111019">
+  <meta name="description" content="Tee akateemisesta vuodestasi katsaus ja lataa se animoituina pystykortteina.">
+  <title>Academy Unwrapped</title>
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./assets/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="#" aria-label="Academy Unwrapped, alkuun"><span class="brand-mark" aria-hidden="true">✳</span> Academy<span class="brand-accent">Unwrapped</span></a>
+      <nav aria-label="Päävalikko">
+        <a href="#katsaus" data-jump="0">Tee katsaus</a>
+        <a href="#katsaus" data-jump="2">Tarinakortit</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero shell" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span aria-hidden="true"></span> VUOSIKATSAUS <span id="hero-year">2026</span></p>
+        <h1 id="hero-title">Akateeminen<br><em>vuotesi.</em></h1>
+        <p class="intro">Julkaisut, puheenvuorot ja työ, joka jää kalenterin taakse. Kokoa vuotesi animoiduiksi tarinakorteiksi.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#katsaus" data-jump="0">Aloita vuosikatsaus</a>
+          <a class="button button-secondary" href="#katsaus" data-jump="2"><span class="play-icon" aria-hidden="true"></span> Esikatsele kortit</a>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <canvas id="hero-art" width="600" height="510"></canvas>
+      </div>
+    </section>
+
+    <section class="studio-section" id="katsaus" aria-labelledby="studio-title">
+      <div class="shell">
+        <div class="studio-heading">
+          <div>
+            <p class="section-tag">OMA VUOSIKATSAUS</p>
+            <h2 id="studio-title">Kokoa vuotesi</h2>
+          </div>
+          <div class="year-control">
+            <label for="year">Katsausvuosi</label>
+            <input id="year" type="number" min="2000" max="2026" value="2026" step="1" inputmode="numeric">
+          </div>
+        </div>
+
+        <div class="studio">
+          <div class="steps" role="tablist" aria-label="Katsauksen vaiheet">
+            <button type="button" class="step" role="tab" id="tab-research" aria-controls="panel-research" aria-selected="true"><span>01</span> Tutkimus</button>
+            <button type="button" class="step" role="tab" id="tab-work" aria-controls="panel-work" aria-selected="false" tabindex="-1"><span>02</span> Työarki</button>
+            <button type="button" class="step" role="tab" id="tab-story" aria-controls="panel-story" aria-selected="false" tabindex="-1"><span>03</span> Tarinakortit</button>
+          </div>
+
+          <section class="panel" id="panel-research" role="tabpanel" aria-labelledby="tab-research">
+            <div class="panel-heading">
+              <div>
+                <h3>Aallon tutkimusportaali</h3>
+                <p id="source-name">Tomi Slotte Dufva</p>
+              </div>
+              <a class="text-link" href="https://research.aalto.fi/en/persons/tomi-slotte-dufva/" target="_blank" rel="noopener noreferrer">Avaa profiili</a>
+            </div>
+            <div class="metrics" id="research-counts" aria-label="Tutkimusmerkintöjen määrät"></div>
+            <p class="source-note" id="source-note" role="status">Ladataan lähdetietoja…</p>
+            <details class="record-details">
+              <summary>Tarkista merkinnät</summary>
+              <ul id="records" class="records"></ul>
+            </details>
+            <details class="record-details" id="add-details">
+              <summary>Lisää puuttuva merkintä</summary>
+              <form id="add-record" class="add-form">
+                <label>Otsikko<input name="title" maxlength="160" required></label>
+                <label>Luokka<select name="category" id="category-select"></select></label>
+                <button type="submit" class="button button-secondary">Lisää merkintä</button>
+              </form>
+            </details>
+            <div class="panel-actions"><button class="button button-primary" data-step="1">Jatka työarjen lukuihin</button></div>
+          </section>
+
+          <section class="panel" id="panel-work" role="tabpanel" aria-labelledby="tab-work" hidden>
+            <div class="panel-heading">
+              <div><h3>Työ, joka pitää kaiken liikkeessä</h3><p id="work-period"></p></div>
+            </div>
+            <p class="form-hint">Syötä 0, jos määrä on nolla. Tyhjä kenttä jätetään korteista pois.</p>
+            <form id="work-form">
+              <fieldset>
+                <legend>Opetus ja ohjaus</legend>
+                <div class="fields">
+                  <label>Opetetut kurssit<input name="courses" type="number" min="0" step="1" inputmode="numeric" placeholder="kpl"></label>
+                  <label>Opetustunnit<input name="teachingHours" type="number" min="0" step="any" inputmode="decimal" placeholder="h"></label>
+                  <label>Ohjatut maisterin opinnäytteet<input name="masters" type="number" min="0" step="1" inputmode="numeric" placeholder="kpl"></label>
+                  <label>Ohjatut tohtoriopiskelijat<input name="doctoral" type="number" min="0" step="1" inputmode="numeric" placeholder="hlöä"></label>
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Kokoukset, vertaisarviointi ja sähköposti</legend>
+                <div class="fields">
+                  <label>Kokoustunnit<input name="meetings" type="number" min="0" step="any" inputmode="decimal" placeholder="h"></label>
+                  <label>Tehdyt vertaisarviot<input name="reviews" type="number" min="0" step="1" inputmode="numeric" placeholder="kpl"></label>
+                  <label>Sähköposti keskimäärin työpäivässä<input name="emailMinutes" type="number" min="0" max="1440" step="any" inputmode="decimal" placeholder="min / päivä"></label>
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Olitko lomalla tällä ajanjaksolla?</legend>
+                <div class="vacation">
+                  <div class="radios">
+                    <label><input type="radio" name="vacation" value="no" checked> En</label>
+                    <label><input type="radio" name="vacation" value="yes"> Kyllä</label>
+                  </div>
+                  <label id="vacation-weeks" hidden>Lomaviikkoja<input name="weeks" type="number" min="0" max="53" step="any" inputmode="decimal" placeholder="viikkoa"></label>
+                </div>
+              </fieldset>
+              <div class="work-result" aria-live="polite">
+                <div><span>Työpäivät lomien jälkeen</span><strong id="workdays">–</strong></div>
+                <div><span>Sähköpostia yhteensä, arvio</span><strong id="email-total">–</strong></div>
+              </div>
+              <p class="form-hint">Laskenta käyttää ma–pe-päiviä ja vähentää viisi työpäivää per lomaviikko. Arkipyhät sisältyvät ma–pe-päiviin.</p>
+              <div class="panel-actions"><button class="button button-primary" type="submit">Katso tarinakortit</button></div>
+            </form>
+          </section>
+
+          <section class="panel" id="panel-story" role="tabpanel" aria-labelledby="tab-story" hidden>
+            <div class="panel-heading">
+              <div><h3>Vuotesi tarinakortteina</h3><p>Animoitu pystyvideo Instagramiin · 1080 × 1920</p></div>
+            </div>
+            <div class="story-layout">
+              <div class="story-preview">
+                <canvas id="story-canvas" width="540" height="960" role="img" aria-label="Tarinakortin esikatselu"></canvas>
+                <div class="story-controls">
+                  <button class="button button-secondary" id="previous-card" type="button" aria-label="Edellinen kortti">Edellinen</button>
+                  <span id="card-position" aria-live="polite"></span>
+                  <button class="button button-secondary" id="next-card" type="button" aria-label="Seuraava kortti">Seuraava</button>
+                </div>
+              </div>
+              <div class="story-actions">
+                <p class="section-tag">TARINAKORTIT</p>
+                <div id="card-picker" class="card-picker" aria-label="Valitse kortti"></div>
+                <p class="form-hint" id="story-note"></p>
+                <div class="export-actions">
+                  <button class="button button-primary" id="download-card" type="button">Lataa tämä kortti</button>
+                  <button class="button button-secondary" id="download-all" type="button">Lataa kaikki yhtenä videona</button>
+                  <button class="button button-secondary" id="cancel-export" type="button" hidden>Peruuta vienti</button>
+                </div>
+                <progress id="export-progress" max="100" value="0" hidden aria-label="Videon viennin eteneminen"></progress>
+                <p class="form-hint" id="export-status" role="status"></p>
+                <p class="form-hint">Tarkista korttien sisältö ennen jakamista. Syöttämäsi luvut ja lisäykset tallentuvat tähän selaimeen.</p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="shell footer">
+    <span class="brand"><span class="brand-mark" aria-hidden="true">✳</span> Academy<span class="brand-accent">Unwrapped</span></span>
+    <a class="text-link" href="https://research.aalto.fi/en/persons/tomi-slotte-dufva/" target="_blank" rel="noopener noreferrer">Lähde · Aallon tutkimusportaali</a>
+  </footer>
+
+  <script type="module" src="./assets/app.mjs"></script>
+</body>
+</html>
