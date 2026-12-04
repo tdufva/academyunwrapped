@@ -1,237 +1,333 @@
 const TAU = Math.PI * 2;
-const pi = Math.PI;
-const ease = value => 1 - (1 - Math.min(1, Math.max(0, value))) ** 3;
 const fonts = '"Arial Black", "Helvetica Neue", Arial, sans-serif';
+const regular = '"Helvetica Neue", Arial, sans-serif';
 const mono = 'ui-monospace, Menlo, monospace';
+const ink = "#180c2b";
 
-function star(context, x, y, radius, color) {
-  context.strokeStyle = color;
-  context.lineWidth = Math.max(1, radius * .12);
-  for (let ray = 0; ray < 4; ray++) {
-    const angle = ray * pi / 4;
-    const length = ray % 2 ? radius * .62 : radius;
-    const dx = Math.cos(angle) * length;
-    const dy = Math.sin(angle) * length;
-    context.beginPath();
-    context.moveTo(x - dx, y - dy);
-    context.lineTo(x + dx, y + dy);
-    context.stroke();
+function easing(value) {
+  return 1 - (1 - Math.min(1, Math.max(0, value))) ** 3;
+}
+
+function burst(ctx, x, y, radius, inner, count, spin, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  for (let point = 0; point < count * 2; point++) {
+    const angle = point / (count * 2) * TAU + spin;
+    const distance = point % 2 ? inner : radius;
+    const px = x + Math.cos(angle) * distance;
+    const py = y + Math.sin(angle) * distance;
+    if (point) ctx.lineTo(px, py);
+    else ctx.moveTo(px, py);
   }
+  ctx.closePath();
+  ctx.fill();
 }
 
-function halo(context, x, y, radius, color) {
-  const fade = context.createRadialGradient(x, y, 0, x, y, radius);
-  fade.addColorStop(0, color);
-  fade.addColorStop(1, "transparent");
-  context.fillStyle = fade;
-  context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+function star(ctx, x, y, radius, spin, color) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(spin);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(2, radius * .14);
+  for (let ray = 0; ray < 4; ray++) {
+    const angle = ray * Math.PI / 4;
+    const length = ray % 2 ? radius * .66 : radius;
+    ctx.beginPath();
+    ctx.moveTo(-Math.cos(angle) * length, -Math.sin(angle) * length);
+    ctx.lineTo(Math.cos(angle) * length, Math.sin(angle) * length);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
-function rings(context, x, y, scale, time, colors, tilt = -.51) {
-  const points = [];
-  const [lime, lilac, pale, shadow] = colors;
-  for (let i = 0; i < 128; i++) {
-    const u = i * TAU / 128;
-    const spin = u + time * .15;
-    for (let j = 0; j < 20; j++) {
-      const v = j * TAU / 20 + i * .052;
-      const twist = v + 3 * spin;
-      const bulge = 65 + 14 * Math.sin(3 * spin);
-      const radius = 150 + bulge * Math.cos(v);
-      const rx = radius * Math.cos(u);
-      const ry = radius * Math.sin(u);
-      const z = bulge * Math.sin(v);
-      const flat = ry * .68 - z * .7;
-      const depth = ry * .72 + z * .7;
-      const px = rx * Math.cos(tilt) - flat * Math.sin(tilt);
-      const py = rx * Math.sin(tilt) + flat * Math.cos(tilt);
-      const stripe = Math.cos(twist);
-      const color = depth < -65 ? shadow : stripe > .48 ? lime : stripe > -.05 ? pale : lilac;
-      const size = depth > 24 ? 2 + (depth + 80) / 115 : 1.8;
-      points.push([px, py, depth, size, color]);
+function dots(ctx, x, y, w, h, gap, color, size = 1.4) {
+  ctx.fillStyle = color;
+  for (let row = y; row < y + h; row += gap) {
+    for (let col = x; col < x + w; col += gap) {
+      ctx.fillRect(col, row, size, size);
     }
   }
+}
 
-  points.sort((a, b) => a[2] - b[2]);
-  context.save();
-  context.translate(x, y);
-  context.scale(scale, scale);
-  const opacity = context.globalAlpha;
-  for (const [px, py, depth, size, color] of points) {
-    context.globalAlpha = opacity * (depth > -65 ? .94 : .8);
-    context.fillStyle = color;
-    context.fillRect(px - size / 2, py - size / 2, size, size);
+function rings(ctx, x, y, radius, spin, colors) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(-.43);
+  ctx.lineWidth = 2.2;
+  for (let loop = 0; loop < 11; loop++) {
+    const phase = spin + loop * .29;
+    ctx.strokeStyle = colors[loop % colors.length];
+    ctx.beginPath();
+    ctx.ellipse(Math.cos(phase) * 25, Math.sin(phase) * 13, radius + 5 * loop, radius * .31 + 4.9 * loop, phase * .055, 0, TAU);
+    ctx.stroke();
   }
-  context.restore();
+  ctx.restore();
+}
+
+function paper(ctx, x, y, width, height, angle, fill, stripe) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.fillStyle = ink;
+  ctx.fillRect(-width / 2 + 7, -height / 2 + 8, width, height);
+  ctx.fillStyle = fill;
+  ctx.fillRect(-width / 2, -height / 2, width, height);
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(-width / 2, -height / 2, width, height);
+  ctx.fillStyle = stripe;
+  ctx.fillRect(-width / 2 + 18, -height / 2 + 22, width - 36, 11);
+  for (let n = 0; n < 6; n++) ctx.fillRect(-width / 2 + 18, -height / 2 + 56 + n * 23, width - 44 - (n % 3) * 15, 2);
+  ctx.restore();
 }
 
 export function drawHero(canvas, time) {
-  const context = canvas.getContext("2d");
-  context.clearRect(0, 0, 600, 510);
-  halo(context, 302, 260, 235, "#4a297955");
-  context.fillStyle = "#66538070";
-  for (let x = 43; x <= 570; x += 16) {
-    for (let y = 42; y <= 460; y += 16) {
-      if (Math.hypot((x - 306) / 1.1, y - 252) < 225) context.fillRect(x, y, 1, 1);
-    }
-  }
-  context.save();
-  context.translate(302, 251);
-  context.rotate(-.53);
-  context.lineWidth = 1;
-  context.strokeStyle = "#a184c765";
-  for (const [a, b] of [[256, 150], [276, 174]]) {
-    context.beginPath();
-    context.ellipse(0, 0, a, b, 0, 0, TAU);
-    context.stroke();
-  }
-  context.restore();
-  rings(context, 303, 252, 1.11, time, ["#ddff69", "#a57cf1", "#efe4ff", "#5a4282"]);
-  star(context, 301, 251, 33 + Math.sin(time) * 2, "#ddff69");
-  star(context, 461, 82, 16, "#c8a9ff");
-  star(context, 126, 400, 13, "#dcfd63");
-  star(context, 509, 345, 8, "#d4b8ff");
-  star(context, 91, 137, 8, "#a484d9");
-  context.strokeStyle = "#7e649c90";
-  context.lineWidth = 1;
-  for (const [x, y, dx, dy] of [[59, 64, 1, 1], [539, 64, -1, 1], [59, 441, 1, -1], [539, 441, -1, -1]]) {
-    context.beginPath();
-    context.moveTo(x, y + dy * 15);
-    context.lineTo(x, y);
-    context.lineTo(x + dx * 15, y);
-    context.stroke();
-  }
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, 640, 540);
+  dots(ctx, 55, 42, 525, 451, 16, "#bd87ff55", 1.5);
+  ctx.save();
+  ctx.translate(317, 271);
+  ctx.rotate(-.15);
+  ctx.fillStyle = "#2f124b";
+  ctx.fillRect(-218, -178, 437, 365);
+  ctx.strokeStyle = "#9762d2";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(-218, -178, 437, 365);
+  ctx.restore();
+
+  const pulse = Math.sin(time * .92);
+  paper(ctx, 298, 271, 275, 300, -.24 + pulse * .021, "#a074ff", ink);
+  paper(ctx, 360, 248, 258, 298, .19 + pulse * .032, "#fa84bb", ink);
+  rings(ctx, 340, 262, 166, time * .8, ["#e6f963", "#ffb9d9", "#f7e9ff", "#873ff2"]);
+  burst(ctx, 336, 258, 119 + pulse * 8, 77, 12, .17 + time * .16, "#edff71");
+  ctx.save();
+  ctx.translate(335, 268);
+  ctx.rotate(-.13);
+  ctx.fillStyle = ink;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = `900 86px ${fonts}`;
+  ctx.fillText("✳", 0, 0);
+  ctx.restore();
+  star(ctx, 139, 113, 31, .06 - time * .19, "#edff71");
+  star(ctx, 505, 86, 23, time * .16, "#fa84bb");
+  star(ctx, 531, 339, 40, time * -.12, "#edff71");
+  star(ctx, 121, 424, 16, time * .26, "#fa84bb");
+  ctx.strokeStyle = "#f4deff";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(480, 386);
+  ctx.bezierCurveTo(520, 425, 552, 399, 563, 371);
+  ctx.stroke();
 }
 
 const themes = {
-  cover: ["#181126", "#ddff69", "#ae8efa", "#f7eaff"],
-  output: ["#231635", "#e2d3ff", "#ae8efa", "#f8f2ff"],
-  talks: ["#172921", "#e6ff81", "#72ce9f", "#f6fff1"],
-  other: ["#342034", "#ffb8d9", "#ec7db9", "#fff4fb"],
-  teaching: ["#222040", "#d4caff", "#ab9aff", "#fbf7ff"],
-  service: ["#36231e", "#ffccad", "#eb927d", "#fff4f0"],
-  days: ["#1c2633", "#a7e7fa", "#75a8e7", "#effaff"],
+  cover: ["#6e35e4", "#e7ff60", "#ff89b8", "#fff4fb", 0],
+  output: ["#f0fc65", "#2a1143", "#a874ff", "#171021", 1],
+  outputList: ["#b595ff", "#210e3a", "#f0fd68", "#180c2b", 2],
+  talks: ["#ff88b4", "#29133b", "#edff71", "#241032", 2],
+  talksList: ["#ffbd50", "#2b1933", "#ff85b4", "#211427", 1],
+  other: ["#2f1657", "#ffb3da", "#7945d7", "#fff5fb", 0],
+  teaching: ["#7040e6", "#fdff9e", "#ffa0d0", "#fffaff", 1],
+  service: ["#ff795c", "#361823", "#f7f072", "#281525", 2],
+  funding: ["#171133", "#fdbe50", "#6248c8", "#fff5e3", 1],
+  reading: ["#77e1f3", "#211336", "#ff87be", "#15112b", 0],
+  coffee: ["#502047", "#ffd277", "#fa86b8", "#fff1ea", 2],
+  files: ["#ff91c7", "#241036", "#ffef76", "#190f29", 1],
+  days: ["#2c1655", "#c5eafb", "#9d5cf0", "#fff7ff", 0],
+  walk: ["#d9fb67", "#25143d", "#8e5df0", "#160f28", 2],
+  knit: ["#d8b8ff", "#231536", "#f9ee79", "#20102f", 0],
+  ceiling: ["#3831b2", "#fcf490", "#ffa8d0", "#fbf5fc", 1],
+  films: ["#fa7458", "#2b1231", "#fdf38d", "#29162b", 2],
 };
 
-function fit(context, text, maxWidth, initial, min = 15, weight = 800, family = fonts) {
-  let size = initial;
-  do {
-    context.font = `${weight} ${size}px ${family}`;
-    if (context.measureText(text).width <= maxWidth) return size;
-    size -= 1;
-  } while (size >= min);
+function fit(ctx, value, maxWidth, initial, min = 15, weight = 800, family = fonts) {
+  for (let size = initial; size >= min; size--) {
+    ctx.font = `${weight} ${size}px ${family}`;
+    if (ctx.measureText(value).width <= maxWidth) return size;
+  }
   return min;
 }
 
-function lines(context, text, width, maxLines) {
-  const result = [];
+function wrap(ctx, text, width, limit) {
+  const lines = [];
   let buffer = "";
   for (const word of text.split(/\s+/)) {
     const candidate = buffer ? `${buffer} ${word}` : word;
-    if (buffer && context.measureText(candidate).width > width) {
-      result.push(buffer);
+    if (buffer && ctx.measureText(candidate).width > width) {
+      lines.push(buffer);
       buffer = word;
     } else {
       buffer = candidate;
     }
   }
-  if (buffer) result.push(buffer);
-  if (result.length > maxLines) result[maxLines - 1] += "…";
-  return result.slice(0, maxLines);
+  if (buffer) lines.push(buffer);
+  if (lines.length > limit) {
+    let line = lines[limit - 1];
+    while (line && ctx.measureText(`${line}…`).width > width) line = line.slice(0, -1);
+    lines[limit - 1] = `${line}…`;
+  }
+  return lines.slice(0, limit);
+}
+
+function splitHeading(ctx, text, { width = 428, start = 52, limit = 2 } = {}) {
+  for (let size = start; size >= 24; size -= 2) {
+    ctx.font = `900 ${size}px ${fonts}`;
+    const lines = wrap(ctx, text, width, limit);
+    if (!lines.at(-1)?.endsWith("…") && lines.every(line => ctx.measureText(line).width <= width)) return { size, lines };
+  }
+  return { size: 24, lines: wrap(ctx, text, width, limit) };
+}
+
+function heading(ctx, text, y, color, start) {
+  ctx.fillStyle = color;
+  const { size, lines } = splitHeading(ctx, text, { start });
+  const leading = size * .97;
+  for (const [index, line] of lines.entries()) ctx.fillText(line, 54, y + index * leading, 428);
+  return y + (lines.length - 1) * leading;
+}
+
+function roundRect(ctx, x, y, width, height, radius, fill) {
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.roundRect(x, y, width, height, radius);
+  ctx.fill();
+}
+
+function cover(ctx, card, elapsed, accent, secondary, text) {
+  const move = Math.sin(elapsed / 1200);
+  heading(ctx, card.heading, 227, text, 53);
+  rings(ctx, 272, 454, 142, elapsed / 1400, [accent, secondary, "#f7e3ff"]);
+  burst(ctx, 274, 449, 168 + move * 13, 135, 14, -.1 + elapsed / 16000, accent);
+  ctx.save();
+  ctx.translate(272, 459);
+  ctx.rotate(-.115);
+  ctx.font = `900 112px ${fonts}`;
+  ctx.textAlign = "center";
+  ctx.fillStyle = ink;
+  ctx.fillText(card.value, 0, 30, 310);
+  ctx.restore();
+  star(ctx, 96, 593, 15, elapsed / 4500, secondary);
+  star(ctx, 462, 321, 17, -elapsed / 4000, accent);
+  if (card.byline) {
+    ctx.fillStyle = text;
+    fit(ctx, card.byline, 430, 38, 17);
+    ctx.fillText(card.byline, 55, 699, 430);
+  }
+}
+
+function picks(ctx, card, accent, secondary) {
+  for (const [index, item] of card.entries.entries()) {
+    const y = 318 + index * 202;
+    ctx.save();
+    ctx.translate(266, y + 85);
+    ctx.rotate(index ? .027 : -.038);
+    roundRect(ctx, -215, -89, 428, 175, 14, ink);
+    roundRect(ctx, -222, -96, 428, 175, 14, index ? secondary : "#f9f2ec");
+    ctx.fillStyle = ink;
+    ctx.font = `800 15px ${mono}`;
+    ctx.fillText(`0${index + 1}`, -202, -65);
+    star(ctx, 173, -65, 12, index * .3, accent);
+    let lines;
+    let size;
+    for (size = 29; size >= 20; size--) {
+      ctx.font = `800 ${size}px ${regular}`;
+      lines = wrap(ctx, item.title, 376, 4);
+      if (!lines.at(-1)?.endsWith("…")) break;
+    }
+    for (const [line, value] of lines.entries()) ctx.fillText(value, -202, -30 + line * (size + 4), 376);
+    ctx.restore();
+  }
+}
+
+function stats(ctx, card, lastHeading, accent, secondary, text) {
+  const [[value, units], ...other] = card.rows;
+  const y = Math.max(418, lastHeading + 158);
+  ctx.fillStyle = accent;
+  fit(ctx, value, 435, card.style === "comparison" ? 111 : 132, 30, 900);
+  ctx.fillText(value, 47, y, 440);
+  ctx.font = `800 26px ${regular}`;
+  const lines = wrap(ctx, units, 423, 2);
+  for (const [line, label] of lines.entries()) ctx.fillText(label, 54, y + 43 + line * 27, 423);
+
+  for (const [index, [number, label]] of other.entries()) {
+    const rowY = y + 114 + (lines.length - 1) * 24 + index * 54;
+    ctx.globalAlpha *= .52;
+    ctx.fillStyle = text;
+    ctx.fillRect(54, rowY - 30, 426, 1);
+    ctx.globalAlpha /= .52;
+    ctx.fillStyle = accent;
+    fit(ctx, number, 143, 25, 16, 850, regular);
+    ctx.fillText(number, 55, rowY, 139);
+    ctx.fillStyle = text;
+    const labelSize = fit(ctx, label, 270, 21, 14, 700, regular);
+    ctx.fillText(label, 202, rowY - (21 - labelSize) / 2, 275);
+  }
+  if (card.style === "comparison") star(ctx, 450, y + 119, 17, .32, secondary);
 }
 
 export function drawStory(canvas, card, elapsed, { index, length, year }) {
-  const context = canvas.getContext("2d");
-  const [base, accent, secondary, light] = themes[card.theme];
-  context.setTransform(canvas.width / 540, 0, 0, canvas.height / 960, 0, 0);
-  context.fillStyle = base;
-  context.fillRect(0, 0, 540, 960);
-  const cover = card.theme === "cover";
-  const rise = ease(elapsed / 750);
-  const ambient = elapsed / 1000;
-  halo(context, 375, cover ? 372 : 350, 310, `${secondary}38`);
+  const ctx = canvas.getContext("2d");
+  const [base, accent, secondary, text, ornament] = themes[card.theme];
+  ctx.setTransform(canvas.width / 540, 0, 0, canvas.height / 960, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, 540, 960);
+  ctx.fillStyle = ink;
+  ctx.fillRect(0, 0, 540, 88);
+  ctx.fillRect(0, 866, 540, 94);
+  ctx.textBaseline = "alphabetic";
+  ctx.textAlign = "left";
 
-  context.fillStyle = `${secondary}68`;
-  for (let x = 38; x <= 502; x += 15) {
-    for (let y = 172; y < 808; y += 15) {
-      if (Math.sin(x * 1.16 + y * .21) < .64) context.fillRect(x, y, 1, 1);
-    }
+  ctx.save();
+  ctx.globalAlpha = .25;
+  dots(ctx, 34, 178, 475, 618, 12, accent);
+  if (ornament === 0) rings(ctx, 460, 362, 100, elapsed / 2600, [secondary, accent]);
+  if (ornament === 1) burst(ctx, 489, 329, 125, 75, 12, elapsed / 8600, secondary);
+  if (ornament === 2) {
+    ctx.translate(467, 406);
+    ctx.rotate(-.45 + Math.sin(elapsed / 1350) * .09);
+    ctx.strokeStyle = secondary;
+    ctx.lineWidth = 6;
+    for (let i = 0; i < 6; i++) ctx.strokeRect(-24 + i * 10, -122 + i * 8, 181, 275);
   }
-  context.save();
-  context.globalAlpha = cover ? .92 : .27;
-  rings(context, cover ? 278 : 377, cover ? 423 : 365, cover ? 1.03 : .83, ambient * 1.15,
-    [accent, secondary, light, `${secondary}76`], cover ? -.51 : .46);
-  context.restore();
+  ctx.restore();
 
-  const fade = context.createLinearGradient(0, 446, 0, 810);
-  fade.addColorStop(0, `${base}00`);
-  fade.addColorStop(.82, base);
-  context.fillStyle = fade;
-  context.fillRect(0, 446, 540, 420);
+  ctx.fillStyle = text;
+  ctx.font = `bold 15px ${mono}`;
+  ctx.fillText("ACADEMY UNWRAPPED", 54, 133);
+  ctx.textAlign = "right";
+  ctx.fillText(card.language.toUpperCase(), 484, 133);
+  ctx.textAlign = "left";
+  ctx.fillRect(53, 153, 432, 2);
 
-  context.textBaseline = "alphabetic";
-  context.fillStyle = accent;
-  context.font = `bold 15px ${mono}`;
-  context.fillText("ACADEMY UNWRAPPED", 50, 126);
-  star(context, 476, 120, 12, accent);
-  context.textAlign = "right";
-  context.fillText(String(year), 490, 833);
-  context.textAlign = "left";
-  context.fillStyle = `${light}c0`;
-  context.font = `bold 13px ${mono}`;
-  context.fillText(`${String(index + 1).padStart(2, "0")} / ${String(length).padStart(2, "0")}`, 50, 833);
-  context.fillStyle = `${accent}38`;
-  context.fillRect(50, 850, 440, 2);
-  context.fillStyle = accent;
-  context.fillRect(50, 850, 440 * (index + rise) / length, 2);
-
-  context.save();
-  context.globalAlpha = .35 + .65 * rise;
-  context.translate(0, (1 - rise) * 23);
-  context.fillStyle = light;
-  fit(context, card.heading, 435, cover ? 43 : 39, 18);
-  context.fillText(card.heading, 49, cover ? 250 : 246);
-  context.save();
-  context.globalAlpha *= cover ? .97 : 1;
-  context.fillStyle = accent;
-  const size = fit(context, card.value, 440, cover ? 162 : 150, 21, 900);
-  if (cover) {
-    context.shadowColor = base;
-    context.shadowBlur = 20;
-  }
-  context.fillText(card.value, 42, cover ? 533 : 425, 446);
-  context.restore();
-
-  if (cover) {
-    context.fillStyle = light;
-    fit(context, card.byline, 435, 29);
-    context.fillText(card.byline, 50, 661, 435);
+  const rise = easing(elapsed / 560);
+  ctx.save();
+  ctx.globalAlpha = .3 + .7 * rise;
+  ctx.translate(0, (1 - rise) * 25);
+  if (card.style === "cover") {
+    cover(ctx, card, elapsed, accent, secondary, text);
   } else {
-    context.fillStyle = light;
-    fit(context, card.units, 435, size < 60 ? 22 : 29, 15, 700);
-    context.fillText(card.units, 50, 472, 435);
-    for (const [row, [value, label]] of card.rows.entries()) {
-      const y = 564 + row * 53;
-      context.fillStyle = `${secondary}70`;
-      context.fillRect(50, y - 32, 438, 1);
-      context.fillStyle = accent;
-      fit(context, value, 139, 25);
-      context.fillText(value, 50, y, 139);
-      context.fillStyle = light;
-      fit(context, label, 281, 19, 13, 650, "Arial, sans-serif");
-      context.fillText(label, 201, y, 286);
-    }
-    if (card.highlight) {
-      const y = 574 + card.rows.length * 52;
-      context.fillStyle = accent;
-      context.font = `bold 14px ${mono}`;
-      context.fillText("POIMINTA", 50, y);
-      context.fillStyle = light;
-      context.font = "700 24px Arial, sans-serif";
-      for (const [line, text] of lines(context, card.highlight, 435, 3).entries()) {
-        context.fillText(text, 50, y + 34 + line * 31, 435);
-      }
-    }
+    const lastHeading = heading(ctx, card.heading, 235, text, card.style === "comparison" ? 44 : 53);
+    if (card.style === "picks") picks(ctx, card, accent, secondary);
+    else stats(ctx, card, lastHeading, accent, secondary, text);
   }
-  context.restore();
+  ctx.restore();
+
+  if (card.kicker) {
+    ctx.fillStyle = text;
+    ctx.font = `750 17px ${regular}`;
+    for (const [index, line] of wrap(ctx, card.kicker, 417, 2).entries()) ctx.fillText(line, 55, 772 + index * 18, 417);
+  }
+  ctx.fillStyle = text;
+  ctx.font = `bold 14px ${mono}`;
+  ctx.fillText(`${String(index + 1).padStart(2, "0")} / ${String(length).padStart(2, "0")}`, 54, 828);
+  ctx.textAlign = "right";
+  ctx.fillText(String(year), 483, 828);
+  ctx.textAlign = "left";
+  ctx.globalAlpha = .35;
+  ctx.fillRect(54, 844, 430, 2);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = accent;
+  ctx.fillRect(54, 844, 430 * (index + rise) / length, 2);
 }

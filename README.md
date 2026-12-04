@@ -1,19 +1,23 @@
 # Academy Unwrapped
 
-Tomi Slotte Dufvan akateeminen vuosikatsaus. Sovellus on staattinen ja julkaistaan GitHub Pagesissa `main`-haaran `docs/`-kansiosta. Lomaketiedot, omat lisäykset ja merkintöjen valinnat tallennetaan selaimeen vuosittain. Videot luodaan selaimessa.
+Academy Unwrapped tekee akateemisesta vuodesta animoidun tarinapakan. Staattinen sivusto julkaistaan GitHub Pagesissa `main`-haaran `docs/`-kansiosta. Lomaketiedot, omat lisäykset ja tuodut merkinnät tallennetaan selaimeen profiileittain ja vuosittain. Videovienti ja tiedostotuonti tapahtuvat selaimessa.
 
 ## Käynnistys
 
 Aja projektin juuresta `python3 -m http.server 4173 --directory docs` ja avaa http://localhost:4173.
 
-## Tutkimusmerkinnät
+## Aallon profiilit ja julkaisut
 
-`docs/data/aalto.json` sisältää vuodelle 2026 tarkistetut merkinnät. Tarkistimme [Aallon julkisen tutkimusprofiilin](https://research.aalto.fi/en/persons/tomi-slotte-dufva/) julkaisujen, taiteellisten tuotosten, aktiviteettien, median ja palkintojen listaukset 4.12.2026. Poiminta sisältää vuodelle 2026 päivätyt merkinnät. ECERin ohjelma, TAKUn tapahtumasivu ja opetus- ja kulttuuriministeriön julkaisu täydentävät poimintaa. Sovelluksessa voi lisätä puuttuvan merkinnän ja valita, mitkä merkinnät sisältyvät kortteihin.
+Nimihaku käyttää [Aallon julkisen tutkimusportaalin sivukarttaa](https://research.aalto.fi/sitemap.xml) ja [OpenAlexin hakua](https://help.openalex.org/api/authentication/), joka rajataan Aaltoon affilioituneisiin tekijöihin. Hakutulos näyttää julkisen Aalto-profiililinkin, kun se löytyy hakemistosta. Yksikäsitteisellä nimiosumalla sovellus hakee valitun vuoden julkaisut OpenAlexista. Palvelu voi rajoittaa hakua esimerkiksi jaetussa verkossa. Sivustolle ei tarvita API-avainta.
 
-Päivitä JSON-tiedosto, kun Aallon tietoihin tulee lisäyksiä tai uusi katsausvuosi vaihtuu. Jokaisella merkinnällä on pysyvä `id`, otsikko, lähde-URL, luokka ja lähteen tarkkuudella annettu päivämäärä (`YYYY`, `YYYY-MM` tai `YYYY-MM-DD`). Säädä vuoden `checked` ja `complete` tarkistuksen mukaan. Julkiseen JSON-tiedostoon kuuluvat vain jaettavaksi tarkoitetut tiedot.
+Aallon portaaliin voi siirtyä tarkistamaan profiilin ja tallentamaan sen englanninkielisiä listauksia HTML-muodossa. Sovellus tuo tiedostoista julkaisu-, aktiviteetti-, projekti-, media- ja palkintomerkintöjä valittuun profiiliin. Merkintöjä voi täydentää tai rajata myös käsin. `docs/data/aalto.json` sisältää Tomi Slotte Dufvan vuoden 2026 tarkistetun poiminnan 4.12.2026.
 
-## Työajan arvio ja video
+Kun hakemistoa päivitetään, lataa sivukartasta englanninkieliset `persons.xml`-osat ja syötä ne skriptille `python3 scripts/build_profile_index.py <tiedosto> ...`. Hakemistoon tallentuvat vain profiiliosoitteiden viimeiset polkuosat.
 
-Kuluvalle vuodelle lasketaan ma–pe-päivät vuoden alusta tähän päivään Suomen ajassa. Menneille vuosille käytetään koko kalenterivuotta. Lomaviikko vähentää viisi työpäivää. Sähköpostitunnit saadaan kertomalla minuutit työpäivässä jäljellä olevilla työpäivillä ja jakamalla 60:llä.
+## Työajan arviot, kielet ja video
 
-Tarinoita voi viedä yksitellen tai yhdessä 1080 × 1920 -videona. Sovellus käyttää MP4-vientiä, kun selain tarjoaa MP4-tallennuksen, ja muuten WebM-vientiä. Sivu on pidettävä näkyvissä tallennuksen ajan.
+Kuluvalle vuodelle lasketaan ma–pe-päivät vuoden alusta tähän päivään Suomen ajassa. Lomaviikko vähentää viisi työpäivää. Sähköposti- ja kahviarviot perustuvat jäljellä oleviin työpäiviin. Rahoitushakemusten kokonaisaika on lähetettyjen hakemusten määrä kerrottuna ajalla per hakemus.
+
+Voit valita sivuston kieleksi suomen, ruotsin tai englannin. Kortit voivat seurata sivuston kieltä, käyttää omaa kieltään tai vaihdella valittuja kieliä. Uusi arvonta vaihtaa kielijärjestystä ja tuntivertailuja.
+
+Kortit voi viedä yksitellen tai yhdessä 1080 × 1920 -videona. Sovellus käyttää MP4-vientiä, kun selain tarjoaa MP4-tallennuksen, ja muuten WebM-vientiä. Sivu on pidettävä näkyvissä tallennuksen ajan.

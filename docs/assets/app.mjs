@@ -1,9 +1,12 @@
-import { drawHero, drawStory } from "./art.mjs";
+import { drawHero, drawStory } from "./art.mjs?v=2";
+import { formatDate, formatNumber, languages, t } from "./i18n.mjs";
+import { yearCards } from "./deck.mjs";
 import {
-  activeRecords, categories, formatDate, formatNumber, helsinkiToday, periodFor, totalsFor,
-  weekdaysBetween, workFields, workSummary, yearCards,
-} from "./model.mjs";
-import { downloadVideo, recordCards, videoOptions } from "./video.mjs";
+  activeRecords, categories, decimalFields, helsinkiToday, periodFor, totalsFor,
+  weekdaysBetween, workFields, workGroups, workSummary,
+} from "./model.mjs?v=2";
+import { fetchPublications, mergeResearch, parseAaltoFile, profileUrl, searchProfiles, tomi } from "./profiles.mjs";
+import { downloadVideo, recordCards, videoOptions } from "./video.mjs?v=2";
 
 const $ = id => document.getElementById(id);
 const today = helsinkiToday();
@@ -14,69 +17,220 @@ const yearField = $("year");
 const noMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
 const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
-const storeKey = "academyunwrapped-v1";
-const profile = "Tomi Slotte Dufva";
+const storeKey = "academyunwrapped-v2";
+const text = (key, values) => t(language, key, values);
 
-let saved;
-try {
-  saved = JSON.parse(localStorage.getItem(storeKey) ?? "{}") ?? {};
-} catch {
-  saved = {};
+function readStorage(key) {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? "{}") ?? {};
+  } catch {
+    return {};
+  }
 }
-let year = Number.isInteger(saved.year) && saved.year >= 2000 && saved.year <= currentYear ? saved.year : currentYear;
-const byYear = saved.byYear ?? {};
+
+function randomSeed() {
+  return crypto.getRandomValues(new Uint32Array(1))[0];
+}
+
+const saved = readStorage(storeKey);
+const previous = readStorage("academyunwrapped-v1");
+const defaultsToTomi = !Object.hasOwn(saved, "profile") && Object.keys(previous.byYear ?? {}).length > 0;
+const profiles = saved.profiles ?? (defaultsToTomi ? { [tomi.key]: { years: previous.byYear, imports: [] } } : {});
+let profile = saved.profile ?? (defaultsToTomi ? tomi : null);
+let year = [saved.year, previous.year].find(value => Number.isInteger(value) && value >= 2000 && value <= currentYear) ?? currentYear;
+let language = languages.includes(saved.language) ? saved.language : "fi";
+let cardLanguage = ["ui", "mix", ...languages].includes(saved.cardLanguage) ? saved.cardLanguage : "ui";
+let mixed = [...new Set((saved.mixed ?? languages).filter(value => languages.includes(value)))];
+if (mixed.length < 2) mixed = [...languages];
+let seed = saved.seed ?? randomSeed();
 let source = null;
-let sourceFailed = false;
+let snapshot = null;
+let sourceController = null;
+let searchController = null;
+let searchState = "";
+let lastQuery = "";
+let candidates = [];
+let importStatus = null;
 let activeStep = 0;
 let storyFrame = 0;
 let cardIndex = 0;
 let cards = [];
 let exportJob = null;
+let exportStatus = "";
+
+function profileData() {
+  const key = profile?.key ?? "guest";
+  return profiles[key] ??= { years: {}, imports: [] };
+}
 
 function yearData() {
-  return byYear[year] ??= { work: {}, additions: [], excluded: [] };
+  return profileData().years[year] ??= { work: {}, additions: [], excluded: [] };
 }
 
 function persist() {
   try {
-    localStorage.setItem(storeKey, JSON.stringify({ year, byYear }));
+    localStorage.setItem(storeKey, JSON.stringify({ profile, profiles, year, language, cardLanguage, mixed, seed }));
   } catch {
-    // All values remain usable in memory if the browser blocks storage.
+    // The current session continues to work if storage is blocked or full.
   }
+}
+
+function period() {
+  return periodFor(year, today);
+}
+
+function researchRecords() {
+  const imported = profileData().imports;
+  const records = source?.records ?? [];
+  return activeRecords(source?.mode === "sourceSnapshot" ? mergeResearch(records, imported) : mergeResearch(imported, records), period());
 }
 
 function selectedRecords() {
   const { additions, excluded } = yearData();
-  const records = activeRecords(source?.records ?? [], periodFor(year, today));
-  return [...records, ...additions].filter(record => !excluded.includes(record.id));
+  return [...researchRecords(), ...additions].filter(record => !excluded.includes(record.id));
+}
+
+function renderTranslations() {
+  document.documentElement.lang = language;
+  $("ui-language").value = language;
+  for (const node of document.querySelectorAll("[data-text]")) node.textContent = text(node.dataset.text);
+  for (const node of document.querySelectorAll("[data-aria]")) node.setAttribute("aria-label", text(node.dataset.aria));
+  for (const node of document.querySelectorAll("[data-placeholder]")) node.placeholder = text(node.dataset.placeholder);
+  const oldCategory = $("category-select").value;
+  $("category-select").replaceChildren(...categories.map(key => new Option(text(key), key)));
+  $("category-select").value = categories.includes(oldCategory) ? oldCategory : categories[0];
+  renderProfileResults();
+  researchPanel();
+  renderWork();
+  renderImportStatus();
+  if (activeStep === 2) renderStory();
+  renderExportStatus();
+}
+
+function setSearchStatus(state) {
+  searchState = state;
+  $("profile-status").textContent = state ? text(state) : "";
+}
+
+function renderProfileResults() {
+  setSearchStatus(searchState);
+  const buttons = candidates.map(candidate => {
+    const button = document.createElement("button");
+    button.type = "button";
+    const name = document.createElement("strong");
+    name.textContent = candidate.name;
+    const source = document.createElement("small");
+    source.textContent = candidate.slug ? `Aalto · ${candidate.slug}`
+      : `OpenAlex · ${candidate.author}${candidate.affiliation ? ` · Aalto ${candidate.affiliation}` : ""}`;
+    button.append(name, source);
+    button.addEventListener("click", () => selectProfile(candidate));
+    return button;
+  });
+  if (lastQuery && !/^https?:\/\//i.test(lastQuery) && !["searching", "invalidProfile"].includes(searchState)) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "text-button";
+    button.textContent = text("startingBlank");
+    button.addEventListener("click", () => selectProfile({ key: `manual:${lastQuery.toLocaleLowerCase()}`, name: lastQuery }));
+    buttons.push(button);
+  }
+  $("profile-results").replaceChildren(...buttons);
+}
+
+async function findProfile(event) {
+  event.preventDefault();
+  const query = $("profile-query").value.trim();
+  if (!query) return;
+  lastQuery = query;
+  const portalQuery = new URL("https://research.aalto.fi/en/persons/");
+  if (!/^https?:\/\//i.test(query)) portalQuery.searchParams.set("search", query);
+  $("portal-search").href = portalQuery.href;
+  searchController?.abort();
+  const controller = new AbortController();
+  searchController = controller;
+  candidates = [];
+  searchState = "searching";
+  renderProfileResults();
+  const result = await searchProfiles(query, controller.signal);
+  if (controller.signal.aborted) return;
+  candidates = result.profiles;
+  if (result.invalid) searchState = "invalidProfile";
+  else if (!candidates.length) searchState = "noResults";
+  else searchState = result.offline ? "searchFallback" : "candidates";
+  renderProfileResults();
+}
+
+function selectProfile(next) {
+  searchController?.abort();
+  profile = next;
+  $("profile-query").value = next.name;
+  lastQuery = "";
+  searchState = "";
+  candidates = [];
+  importStatus = null;
+  cardIndex = 0;
+  persist();
+  renderProfileResults();
+  renderImportStatus();
+  populateWork();
+  refreshSource();
+}
+
+async function refreshSource() {
+  sourceController?.abort();
+  const controller = new AbortController();
+  sourceController = controller;
+  const activeProfile = profile;
+  const checked = activeProfile?.key === tomi.key ? snapshot?.years?.[year] : null;
+  if (checked) {
+    source = { mode: "sourceSnapshot", date: checked.checked, records: snapshot.records };
+  } else {
+    source = { mode: activeProfile?.author ? "loading" : "sourceLocal", records: [] };
+  }
+  researchPanel();
+  if (activeStep === 2) renderStory();
+  if (checked || !activeProfile?.author) return;
+
+  try {
+    const data = await fetchPublications(activeProfile.author, period(), controller.signal);
+    if (controller.signal.aborted) return;
+    source = { mode: data.limited ? "sourceLimited" : "sourceLoaded", records: data.records };
+  } catch {
+    if (controller.signal.aborted) return;
+    source = { mode: "sourceUnavailable", records: [] };
+  }
+  researchPanel();
+  if (activeStep === 2) renderStory();
 }
 
 function researchPanel() {
   const { excluded, additions } = yearData();
-  const initial = activeRecords(source?.records ?? [], periodFor(year, today));
+  const found = researchRecords();
   const totals = totalsFor(selectedRecords());
-  $("research-counts").replaceChildren(...Object.entries(categories).map(([category, label]) => {
+  $("source-name").textContent = profile?.name ?? "";
+  const link = $("source-link");
+  link.hidden = !profile?.slug && !profile?.author;
+  if (!link.hidden) link.href = profile.slug ? profileUrl(profile.slug) : `https://openalex.org/${profile.author}`;
+  if (source?.mode === "sourceSnapshot") {
+    $("source-note").textContent = text("sourceSnapshot", { date: formatDate(source.date, language) });
+  } else {
+    $("source-note").textContent = text(source?.mode ?? "sourceLocal");
+  }
+  $("retry-source").hidden = source?.mode !== "sourceUnavailable";
+  $("research-counts").replaceChildren(...categories.map(category => {
     const tile = document.createElement("div");
     tile.className = "metric";
     const number = document.createElement("strong");
-    number.textContent = source == null && totals[category] === 0 ? "–" : formatNumber(totals[category]);
+    const verified = source?.mode === "sourceSnapshot" || category === "publication" && ["sourceLoaded", "sourceLimited"].includes(source?.mode)
+      || [...found, ...additions].some(record => record.category === category);
+    number.textContent = verified ? formatNumber(totals[category], language) : "–";
     const caption = document.createElement("span");
-    caption.textContent = label;
+    caption.textContent = text(category);
     tile.append(number, caption);
     return tile;
   }));
 
-  const snapshot = source?.years?.[year];
-  let note = "Ladataan lähdetietoja…";
-  if (sourceFailed) note = "Aallon poimintaa ei saatu ladattua. Voit lisätä merkinnät käsin.";
-  else if (snapshot) {
-    const date = formatDate(snapshot.checked);
-    note = snapshot.complete ? `Vuodelle ${year} päivätyt julkisen Aallon profiilin merkinnät tarkistettu ${date}. Mukana on myös täydentäviä julkisia lähteitä.`
-      : `Lähteet tarkistettu ${date}. Mukana on Aallon merkintöjä ja täydentäviä julkisia lähteitä. Portaalin koko listaa ei voitu varmistaa.`;
-  } else if (source) note = "Tälle vuodelle ei ole valmista Aallon poimintaa. Voit lisätä merkinnät.";
-  $("source-note").textContent = note;
-
-  $("records").replaceChildren(...[...initial, ...additions].map(record => {
+  const items = [...found, ...additions].map(record => {
     const line = document.createElement("li");
     const detail = document.createElement("span");
     const title = document.createElement(record.url ? "a" : "span");
@@ -87,27 +241,28 @@ function researchPanel() {
       title.rel = "noopener noreferrer";
     }
     const metadata = document.createElement("small");
-    const date = record.date?.length === 10 ? formatDate(record.date) : record.date;
-    metadata.textContent = [categories[record.category], record.type, date].filter(Boolean).join(" · ");
+    const date = record.date?.length === 10 ? formatDate(record.date, language) : record.date;
+    const sourceName = record.source === "OpenAlex" ? record.source : record.url ? new URL(record.url).hostname : text("own");
+    metadata.textContent = [text(record.category), sourceName, date].filter(Boolean).join(" · ");
     detail.append(title, metadata);
     const include = document.createElement("input");
     include.type = "checkbox";
     include.checked = !excluded.includes(record.id);
-    include.setAttribute("aria-label", `Sisällytä: ${record.title}`);
+    include.dataset.id = record.id;
+    include.setAttribute("aria-label", text("include", { title: record.title }));
     include.addEventListener("change", () => {
       yearData().excluded = include.checked ? excluded.filter(id => id !== record.id) : [...excluded, record.id];
       persist();
       researchPanel();
-      [...$("records").querySelectorAll('input[type="checkbox"]')].find(input =>
-        input.getAttribute("aria-label") === include.getAttribute("aria-label"))?.focus();
+      [...$("records").querySelectorAll('input[type="checkbox"]')].find(input => input.dataset.id === record.id)?.focus();
     });
     line.append(include, detail);
     if (!record.url) {
       const remove = document.createElement("button");
       remove.type = "button";
       remove.className = "remove-record";
-      remove.textContent = "Poista";
-      remove.setAttribute("aria-label", `Poista: ${record.title}`);
+      remove.textContent = text("remove");
+      remove.setAttribute("aria-label", text("removeNamed", { title: record.title }));
       remove.addEventListener("click", () => {
         const values = yearData();
         values.additions = values.additions.filter(item => item.id !== record.id);
@@ -119,26 +274,59 @@ function researchPanel() {
       line.append(remove);
     }
     return line;
-  }));
-  if (!$("records").childElementCount) {
+  });
+  if (!items.length) {
     const empty = document.createElement("li");
     empty.className = "empty";
-    empty.textContent = "Ei merkintöjä.";
-    $("records").append(empty);
+    empty.textContent = text("empty");
+    items.push(empty);
+  }
+  $("records").replaceChildren(...items);
+}
+
+function buildWorkFields() {
+  const units = { teachingHours: "h", meetings: "h", proposalHours: "h", emailMinutes: "unitMinutes", coffee: "unitCup" };
+  for (const [group, fields] of Object.entries(workGroups)) {
+    const section = document.createElement("fieldset");
+    const legend = document.createElement("legend");
+    legend.dataset.text = group;
+    const grid = document.createElement("div");
+    grid.className = "fields";
+    for (const name of fields) {
+      const label = document.createElement("label");
+      const caption = document.createElement("span");
+      caption.dataset.text = name;
+      const input = document.createElement("input");
+      const fractional = decimalFields.includes(name);
+      input.name = name;
+      input.type = "number";
+      input.min = "0";
+      input.max = name === "emailMinutes" ? "1440" : "1000000";
+      input.step = fractional ? "any" : "1";
+      input.inputMode = fractional ? "decimal" : "numeric";
+      input.dataset.placeholder = units[name] ?? "unitCount";
+      label.append(caption, input);
+      grid.append(label);
+    }
+    section.append(legend, grid);
+    $("work-fields").append(section);
   }
 }
 
 function renderWork() {
-  const period = periodFor(year, today);
+  const dates = period();
   const { work } = yearData();
-  const { officeDays, emailHours } = workSummary(period, work);
-  $("work-period").textContent = `${formatDate(period.start)}–${formatDate(period.end)}`;
+  const { officeDays, emailHours, coffeeTotal, proposalTotal } = workSummary(dates, work);
+  $("work-period").textContent = `${formatDate(dates.start, language)}–${formatDate(dates.end, language)}`;
   $("vacation-weeks").hidden = !work.vacation;
   workForm.elements.weeks.disabled = !work.vacation;
   workForm.elements.weeks.required = Boolean(work.vacation);
-  workForm.elements.weeks.max = weekdaysBetween(period.start, period.end) / 5;
-  $("workdays").textContent = formatNumber(officeDays);
-  $("email-total").textContent = emailHours == null ? "–" : `${formatNumber(emailHours)} h`;
+  workForm.elements.weeks.max = weekdaysBetween(dates.start, dates.end) / 5;
+  for (const [id, value, unit] of [
+    ["workdays", officeDays, ""], ["email-total", emailHours, " h"], ["proposal-total", proposalTotal, " h"], ["coffee-total", coffeeTotal, ""],
+  ]) {
+    $(id).textContent = value == null ? "–" : `${formatNumber(value, language)}${unit}`;
+  }
 }
 
 function populateWork() {
@@ -168,10 +356,42 @@ function setYear() {
   year = yearField.valueAsNumber;
   $("hero-year").textContent = year;
   persist();
-  researchPanel();
   populateWork();
   cardIndex = 0;
-  if (activeStep === 2) renderStory();
+  refreshSource();
+}
+
+function renderImportStatus() {
+  $("import-status").textContent = importStatus ? text(importStatus.key, importStatus.values) : "";
+}
+
+async function importFiles(event) {
+  const activeProfile = profile;
+  const files = [...event.target.files];
+  event.target.value = "";
+  if (files.some(file => file.size > 5_000_000)) {
+    importStatus = { key: "importOversize" };
+    renderImportStatus();
+    return;
+  }
+  const collected = [];
+  if (activeProfile?.slug) {
+    const results = await Promise.allSettled(files.map(async file => parseAaltoFile(await file.text(), activeProfile)));
+    for (const result of results) if (result.status === "fulfilled") collected.push(...result.value);
+  }
+  if (activeProfile !== profile) return;
+  if (collected.length) {
+    const data = profileData();
+    const before = data.imports.length;
+    data.imports = mergeResearch(data.imports, collected);
+    importStatus = { key: "importDone", values: { count: data.imports.length - before } };
+    $("record-details").open = true;
+    persist();
+    researchPanel();
+  } else {
+    importStatus = { key: "importEmpty" };
+  }
+  renderImportStatus();
 }
 
 function setStep(step, focus = false) {
@@ -189,25 +409,39 @@ function setStep(step, focus = false) {
 }
 
 function renderStory() {
-  const period = periodFor(year, today);
   const { work } = yearData();
-  cards = yearCards({ year, records: selectedRecords(), name: profile, work, period });
+  const enabledLanguages = cardLanguage === "mix" ? mixed : [cardLanguage === "ui" ? language : cardLanguage];
+  cards = yearCards({ year, name: profile?.name ?? "", records: selectedRecords(), work, period: period(), enabledLanguages, seed });
   cardIndex = Math.min(cardIndex, cards.length - 1);
   const types = videoOptions();
   const notes = [];
-  if (source?.years?.[year]?.complete === false) notes.push("Tutkimuskortit perustuvat tarkistettuun poimintaan julkisista lähteistä.");
-  if (!workFields.some(key => key !== "weeks" && work[key] != null)) {
-    notes.push("Opetuksen ja työarjen kortit ilmestyvät, kun täydennät luvut.");
-  }
-  if (!types.length) notes.push("Tämä selain tukee esikatselua. Videovientiä varten avaa sivu toisella selaimella.");
-  else if (!types.some(type => type.startsWith("video/mp4"))) notes.push("Tässä selaimessa vienti on WebM-muotoinen. Saat Instagram-MP4:n avaamalla sivun MP4-vientiä tukevassa selaimessa.");
+  if (!workFields.some(key => key !== "weeks" && work[key] != null)) notes.push(text("noWork"));
+  if (!types.length) notes.push(text("unsupported"));
+  else if (!types.some(type => type.startsWith("video/mp4"))) notes.push(text("webm"));
   $("story-note").textContent = notes.join(" ");
+  $("card-language").value = cardLanguage;
+  $("mix-options").hidden = cardLanguage !== "mix";
+  $("assumption-note").hidden = !cards.some(card => card.style === "comparison");
+  for (const checkbox of $("mix-options").querySelectorAll("input")) {
+    checkbox.checked = mixed.includes(checkbox.value);
+    checkbox.disabled = checkbox.checked && mixed.length === 2;
+  }
   $("card-picker").replaceChildren(...cards.map((card, index) => {
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = card.label;
+    const name = document.createElement("span");
+    name.lang = card.language;
+    name.textContent = card.label;
+    const tag = document.createElement("small");
+    tag.textContent = card.language.toUpperCase();
+    button.append(name, tag);
     button.addEventListener("click", () => selectCard(index));
     return button;
+  }));
+  $("mobile-card-select").replaceChildren(...cards.map((card, index) => {
+    const option = new Option(`${card.label} · ${card.language.toUpperCase()}`, index);
+    option.lang = card.language;
+    return option;
   }));
   $("download-card").disabled = !types.length || Boolean(exportJob);
   $("download-all").disabled = !types.length || Boolean(exportJob);
@@ -218,9 +452,12 @@ function selectCard(index) {
   cardIndex = index;
   const card = cards[index];
   const canvas = $("story-canvas");
-  const description = [card.heading, card.value, card.units, card.byline, ...((card.rows ?? []).map(row => row.join(" "))), card.highlight];
+  const description = [card.heading, card.value, card.byline, ...card.rows.map(row => row.join(" ")),
+    ...(card.entries ?? []).map(item => item.title), card.kicker];
+  canvas.lang = card.language;
   canvas.setAttribute("aria-label", description.filter(Boolean).join(". "));
   $("card-position").textContent = `${index + 1} / ${cards.length}`;
+  $("mobile-card-select").value = String(index);
   $("previous-card").disabled = index === 0;
   $("next-card").disabled = index === cards.length - 1;
   Array.from($("card-picker").children).forEach((button, position) => {
@@ -229,10 +466,14 @@ function selectCard(index) {
   cancelAnimationFrame(storyFrame);
   const started = performance.now();
   function paint(now) {
-    drawStory(canvas, card, noMotion.matches ? 1000 : now - started, { index, length: cards.length, year });
+    drawStory(canvas, card, noMotion.matches || exportJob ? 1300 : now - started, { index, length: cards.length, year });
     if (!noMotion.matches && activeStep === 2 && !exportJob) storyFrame = requestAnimationFrame(paint);
   }
   paint(started);
+}
+
+function renderExportStatus() {
+  $("export-status").textContent = exportStatus ? text(exportStatus) : "";
 }
 
 async function startExport(all) {
@@ -241,12 +482,12 @@ async function startExport(all) {
   exportJob = controller;
   const videoYear = year;
   const selected = all ? cards.map((card, index) => ({ card, index })) : [{ card: cards[cardIndex], index: cardIndex }];
-  const exportLabel = all ? "vuosikatsaus" : selected[0].card.id;
+  const exportLabel = all ? "recap" : selected[0].card.id;
   const progress = $("export-progress");
-  const message = $("export-status");
   progress.hidden = false;
   progress.value = 0;
-  message.textContent = "Luodaan videota… Pidä tämä sivu näkyvissä viennin ajan.";
+  exportStatus = "exporting";
+  renderExportStatus();
   $("cancel-export").hidden = false;
   $("download-card").disabled = true;
   $("download-all").disabled = true;
@@ -257,33 +498,42 @@ async function startExport(all) {
       progress: value => { progress.value = value; },
     });
     downloadVideo(blob, `academyunwrapped-${videoYear}-${exportLabel}.${extension}`);
-    message.textContent = extension === "mp4" ? "MP4 on valmis ja lataus käynnistyi." :
-      "WebM on valmis ja lataus käynnistyi. Instagramia varten vie MP4 toisessa selaimessa.";
+    exportStatus = extension === "mp4" ? "savedMP4" : "savedWebM";
   } catch (error) {
-    message.textContent = controller.signal.aborted ? "Vienti peruttu." : error.message;
+    exportStatus = controller.signal.aborted ? "exportCancel" : error.message === "exportHidden" ? "exportHidden" : "exportError";
   } finally {
     exportJob = null;
     progress.hidden = true;
     $("cancel-export").hidden = true;
+    renderExportStatus();
     if (activeStep === 2) renderStory();
   }
 }
 
+buildWorkFields();
 yearField.max = currentYear;
 yearField.value = year;
-yearField.required = true;
 $("hero-year").textContent = year;
+if (profile) $("profile-query").value = profile.name;
 yearField.addEventListener("change", setYear);
-for (const [value, label] of Object.entries(categories)) $("category-select").add(new Option(label, value));
+$("ui-language").addEventListener("change", event => {
+  language = event.target.value;
+  persist();
+  renderTranslations();
+});
+$("profile-search").addEventListener("submit", findProfile);
+$("demo-profile").addEventListener("click", () => selectProfile(tomi));
+$("retry-source").addEventListener("click", refreshSource);
+$("import-files").addEventListener("change", importFiles);
 
 addForm.addEventListener("submit", event => {
   event.preventDefault();
   const title = addForm.elements.title.value.trim();
   if (!title) return;
-  yearData().additions.push({ id: crypto.randomUUID(), date: String(year), category: addForm.elements.category.value, title, type: "Oma lisäys" });
+  yearData().additions.push({ id: crypto.randomUUID(), date: String(year), category: addForm.elements.category.value, title });
   persist();
   addForm.reset();
-  $("records").closest("details").open = true;
+  $("record-details").open = true;
   researchPanel();
 });
 
@@ -291,7 +541,7 @@ tabs.forEach((tab, index) => {
   tab.addEventListener("click", () => setStep(index));
   tab.addEventListener("keydown", event => {
     const targets = { ArrowRight: (index + 1) % tabs.length, ArrowLeft: (index + tabs.length - 1) % tabs.length, Home: 0, End: tabs.length - 1 };
-    if (event.key in targets) {
+    if (Object.hasOwn(targets, event.key)) {
       event.preventDefault();
       setStep(targets[event.key], true);
     }
@@ -308,6 +558,22 @@ workForm.addEventListener("submit", event => {
   event.preventDefault();
   setStep(2, true);
 });
+$("card-language").addEventListener("change", event => {
+  cardLanguage = event.target.value;
+  persist();
+  renderStory();
+});
+$("mix-options").addEventListener("change", () => {
+  mixed = [...$("mix-options").querySelectorAll("input:checked")].map(input => input.value);
+  persist();
+  renderStory();
+});
+$("shuffle").addEventListener("click", () => {
+  seed = randomSeed();
+  persist();
+  renderStory();
+});
+$("mobile-card-select").addEventListener("change", event => selectCard(Number(event.target.value)));
 $("previous-card").addEventListener("click", () => selectCard(cardIndex - 1));
 $("next-card").addEventListener("click", () => selectCard(cardIndex + 1));
 $("download-card").addEventListener("click", () => startExport(false));
@@ -336,13 +602,11 @@ noMotion.addEventListener("change", () => {
 });
 
 populateWork();
-researchPanel();
+renderTranslations();
+const snapshotRequest = fetch(new URL("../data/aalto.json", import.meta.url)).then(response => response.ok ? response.json() : null);
 try {
-  const response = await fetch("./data/aalto.json");
-  if (!response.ok) throw new Error("Aalto snapshot unavailable");
-  source = await response.json();
+  snapshot = await snapshotRequest;
 } catch {
-  sourceFailed = true;
+  // Name lookup and OpenAlex can still be used with an unavailable snapshot.
 }
-researchPanel();
-if (activeStep === 2) renderStory();
+if (!source || profile?.key === tomi.key) refreshSource();

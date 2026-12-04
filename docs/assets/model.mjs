@@ -1,20 +1,13 @@
-export const categories = {
-  publication: "Julkaisut",
-  conference: "Konferenssit ja seminaarit",
-  talk: "Muut puheenvuorot",
-  art: "Taiteelliset tuotokset",
-  other: "Muu toiminta",
+export const categories = ["publication", "conference", "talk", "art", "other"];
+
+export const workGroups = {
+  teachingGroup: ["courses", "teachingHours", "masters", "doctoral"],
+  officeGroup: ["meetings", "boardMeetings", "reviews", "emailMinutes"],
+  fundingGroup: ["proposals", "proposalHours"],
+  readingGroup: ["read", "skimmed", "coffee", "finalFiles", "reopened"],
 };
-
-export const countFields = ["courses", "masters", "doctoral", "reviews"];
-export const workFields = [...countFields, "teachingHours", "meetings", "emailMinutes", "weeks"];
-
-const numbers = new Intl.NumberFormat("fi-FI", { maximumFractionDigits: 2 });
-const dayLabel = new Intl.DateTimeFormat("fi-FI", { timeZone: "UTC", day: "numeric", month: "numeric", year: "numeric" });
-
-export function formatNumber(value) {
-  return numbers.format(value);
-}
+export const decimalFields = ["teachingHours", "meetings", "emailMinutes", "proposalHours", "coffee", "weeks"];
+export const workFields = [...Object.values(workGroups).flat(), "weeks"];
 
 export function helsinkiToday(now = new Date()) {
   const values = Object.fromEntries(new Intl.DateTimeFormat("en", {
@@ -27,10 +20,6 @@ export function periodFor(year, today = helsinkiToday()) {
   const start = `${year}-01-01`;
   const end = `${year}-12-31`;
   return { start, end: end < today ? end : today };
-}
-
-export function formatDate(date) {
-  return dayLabel.format(new Date(`${date}T00:00:00Z`));
 }
 
 export function weekdaysBetween(start, end) {
@@ -48,7 +37,10 @@ export function workSummary(period, work) {
   const leaveDays = work.vacation ? (work.weeks ?? 0) * 5 : 0;
   const officeDays = Math.max(weekdays - leaveDays, 0);
   const emailHours = work.emailMinutes == null ? null : work.emailMinutes * officeDays / 60;
-  return { weekdays, officeDays, emailHours };
+  const coffeeTotal = work.coffee == null ? null : work.coffee * officeDays;
+  const proposalTotal = work.proposals === 0 ? 0
+    : work.proposals == null || work.proposalHours == null ? null : work.proposals * work.proposalHours;
+  return { weekdays, officeDays, emailHours, coffeeTotal, proposalTotal };
 }
 
 export function activeRecords(records, period) {
@@ -57,67 +49,38 @@ export function activeRecords(records, period) {
 }
 
 export function totalsFor(records) {
-  const totals = Object.fromEntries(Object.keys(categories).map(category => [category, 0]));
-  for (const { category } of records) totals[category]++;
+  const totals = Object.fromEntries(categories.map(category => [category, 0]));
+  for (const { category } of records) if (Object.hasOwn(totals, category)) totals[category]++;
   return totals;
 }
 
-export function yearCards({ year, name, records, work, period }) {
-  const { publication, conference, talk, art, other } = totalsFor(records);
-  const { officeDays, emailHours } = workSummary(period, work);
-  const cards = [{
-    id: "cover",
-    label: "Vuoden kansi",
-    heading: "Akateeminen vuoteni",
-    value: String(year),
-    byline: name,
-    theme: "cover",
-  }];
-
-  const addCard = (id, label, heading, theme, rows, highlight) => {
-    const available = rows.filter(([value]) => value != null);
-    if (!available.length) return;
-    const [main, ...rest] = available;
-    cards.push({ id, label, heading, theme, value: main[0], units: main[1], rows: rest, highlight });
+export function seededRandom(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6D2B79F5) >>> 0;
+    let value = Math.imul(state ^ state >>> 15, state | 1);
+    value ^= value + Math.imul(value ^ value >>> 7, value | 61);
+    return ((value ^ value >>> 14) >>> 0) / 4294967296;
   };
-  const quantity = (amount, label) => [amount == null ? null : formatNumber(amount), label];
-  const hours = (amount, label) => [amount == null ? null : `${formatNumber(amount)} h`, label];
-  const example = (...types) => records.find(record => types.includes(record.category))?.title;
+}
 
-  if (publication || art) {
-    addCard("output", "Julkaisut ja taide", "Tutkimus ja taide", "output", [
-      quantity(publication || null, "julkaisua"),
-      quantity(art || null, "taiteellista tuotosta"),
-    ], example("publication", "art"));
+export function shuffle(items, random) {
+  const shuffled = [...items];
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
-  if (conference || talk) {
-    addCard("talks", "Puheenvuorot", "Lavalla ja linjoilla", "talks", [
-      quantity(conference || null, "konferenssi- ja seminaarimerkintää"),
-      quantity(talk || null, "muuta puheenvuoroa"),
-    ], example("conference", "talk"));
+  return shuffled;
+}
+
+export function dealLanguages(count, enabled, seed) {
+  const random = seededRandom(seed);
+  if (enabled.length === 1) return Array(count).fill(enabled[0]);
+  const order = [];
+  while (order.length < count) {
+    const round = shuffle(enabled, random);
+    if (round[0] === order.at(-1)) [round[0], round[1]] = [round[1], round[0]];
+    order.push(...round);
   }
-  if (other) {
-    addCard("other", "Muu toiminta", "Muu akateeminen työ", "other", [
-      quantity(other, "muuta merkintää"),
-    ], example("other"));
-  }
-  addCard("teaching", "Opetus ja ohjaus", "Luokassa ja ohjauksessa", "teaching", [
-    quantity(work.courses, "opetettua kurssia"),
-    hours(work.teachingHours, "opetusta"),
-    quantity(work.masters, "maisterin opinnäytettä"),
-    quantity(work.doctoral, "tohtoriopiskelijaa"),
-  ]);
-  addCard("service", "Työarki", "Työ kalenterin takana", "service", [
-    hours(work.meetings, "kokouksia"),
-    quantity(work.reviews, "vertaisarviota"),
-    hours(emailHours, "sähköpostia, arvio"),
-    [work.emailMinutes == null ? null : `${formatNumber(work.emailMinutes)} min`, "sähköpostia / työpäivä"],
-  ]);
-  if (work.vacation || work.emailMinutes != null) {
-    addCard("days", "Työpäivät ja lomat", "Vuoden työpäivät", "days", [
-      quantity(officeDays, "työpäivää lomien jälkeen"),
-      quantity(work.vacation ? work.weeks : null, "lomaviikkoa"),
-    ]);
-  }
-  return cards;
+  return order.slice(0, count);
 }

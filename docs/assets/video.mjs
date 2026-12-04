@@ -1,6 +1,5 @@
-import { drawStory } from "./art.mjs";
+import { drawStory } from "./art.mjs?v=2";
 
-const duration = 4400;
 const mp4Types = ["video/mp4;codecs=avc1.420034", "video/mp4;codecs=avc1", "video/mp4"];
 const webmTypes = ["video/webm;codecs=vp8", "video/webm"];
 
@@ -32,7 +31,12 @@ export async function recordCards({ selection, year, length, signal, progress })
     if (!recorder) throw new Error("Selain ei pystynyt käynnistämään videon vientiä.");
     const chunks = [];
     const result = await new Promise((resolve, reject) => {
-      const total = selection.length * duration;
+      let total = 0;
+      const timeline = selection.map(item => {
+        const start = total;
+        total += item.card.style === "picks" ? 6400 : 4400;
+        return { ...item, start, end: total };
+      });
       const started = performance.now();
 
       function paint(now) {
@@ -42,8 +46,8 @@ export async function recordCards({ selection, year, length, signal, progress })
           recorder.stop();
           return;
         }
-        const { card, index } = selection[Math.floor(elapsed / duration)];
-        drawStory(canvas, card, elapsed % duration, { index, length, year });
+        const { card, index, start } = timeline.find(item => elapsed < item.end);
+        drawStory(canvas, card, elapsed - start, { index, length, year });
         progress(Math.floor(elapsed / total * 100));
         frame = requestAnimationFrame(paint);
       }
@@ -58,7 +62,7 @@ export async function recordCards({ selection, year, length, signal, progress })
       }
 
       function requireVisiblePage() {
-        if (document.hidden) finish(new Error("Vienti keskeytyi, kun sivu siirtyi taustalle. Pidä sivu näkyvissä viennin ajan."));
+        if (document.hidden) finish(new Error("exportHidden"));
       }
 
       recorder.ondataavailable = ({ data }) => {
