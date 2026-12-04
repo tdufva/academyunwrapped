@@ -90,7 +90,9 @@ export async function searchProfiles(query, signal) {
   const looksLikeUrl = /^https?:\/\//i.test(query);
   const slug = looksLikeUrl ? profileSlug(query) : null;
   if (looksLikeUrl && !slug) return { invalid: true, profiles: [] };
-  if (slug === tomi.slug) return { profiles: [tomi], direct: true };
+  if (slug === tomi.slug || (!looksLikeUrl && normalized(query) === normalized(tomi.name))) {
+    return { profiles: [tomi], direct: true };
+  }
 
   const [index, remote] = await Promise.allSettled([
     slug ? Promise.resolve([fromSlug(slug)]) : indexedProfiles(query),

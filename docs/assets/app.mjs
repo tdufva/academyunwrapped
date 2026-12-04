@@ -5,7 +5,7 @@ import {
   activeRecords, categories, dailyMinutesFields, decimalFields, helsinkiToday, hourFields, periodFor, totalsFor,
   weeklyHourFields, workFields, workGroups, workSummary,
 } from "./model.mjs?v=5";
-import { fetchPublications, mergeResearch, parseAaltoFile, profileUrl, searchProfiles, tomi } from "./profiles.mjs?v=4";
+import { fetchPublications, mergeResearch, parseAaltoFile, profileUrl, searchProfiles, tomi } from "./profiles.mjs?v=7";
 import { canShareMp4, downloadVideo, recordCards, videoOptions } from "./video.mjs?v=6";
 
 const $ = id => document.getElementById(id);
