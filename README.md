@@ -12,12 +12,12 @@ Nimihaku käyttää [Aallon julkisen tutkimusportaalin sivukarttaa](https://rese
 
 Aallon portaaliin voi siirtyä tarkistamaan profiilin ja tallentamaan sen englanninkielisiä listauksia HTML-muodossa. Sovellus tuo tiedostoista julkaisu-, aktiviteetti-, projekti-, media- ja palkintomerkintöjä valittuun profiiliin. Merkintöjä voi täydentää tai rajata myös käsin. `docs/data/aalto.json` sisältää Tomi Slotte Dufvan vuoden 2026 tarkistetun poiminnan 4.12.2026.
 
-Kun hakemistoa päivitetään, lataa sivukartasta englanninkieliset `persons.xml`-osat ja syötä ne skriptille `python3 scripts/build_profile_index.py <tiedosto> ...`. Hakemistoon tallentuvat vain profiiliosoitteiden viimeiset polkuosat.
+Kun hakemistoa päivitetään, lataa sivukartasta englanninkieliset `persons.xml`-osat ja syötä ne skriptille `python3 scripts/build_profile_index.py <tiedosto> ...`. Hakemistoon tallentuvat vain profiiliosoitteiden viimeiset polkuosat. Säilytä nimihakuun tehdyt rajaukset antamalla sivukartan poikkeukset `--exclude`-valitsimella.
 
 ## Työajan arviot, kielet ja video
 
-Kuluvalle vuodelle lasketaan ma–pe-päivät vuoden alusta tähän päivään Suomen ajassa. Lomaviikko vähentää viisi työpäivää. Sähköposti- ja kahviarviot perustuvat jäljellä oleviin työpäiviin. Rahoitushakemusten kokonaisaika on lähetettyjen hakemusten määrä kerrottuna ajalla per hakemus.
+Kuluvalle vuodelle lasketaan ma–pe-päivät vuoden alusta tähän päivään Suomen ajassa. Lomaviikko vähentää viisi työpäivää. Sähköposti-, kahvi-, hallinto- ja PDF-jahtiarviot perustuvat jäljellä oleviin työpäiviin. Rahoitushakemusten kokonaisaika on lähetettyjen hakemusten määrä kerrottuna ajalla per hakemus. Kokouksen keskipituus ja opetustuntikohtainen valmisteluaika lasketaan, kun molemmat luvut on annettu ja jakaja on positiivinen.
 
-Voit valita sivuston kieleksi suomen, ruotsin tai englannin. Kortit voivat seurata sivuston kieltä, käyttää omaa kieltään tai vaihdella valittuja kieliä. Uusi arvonta vaihtaa kielijärjestystä ja tuntivertailuja.
+Voit valita sivuston kieleksi suomen, ruotsin tai englannin. Kortit voivat seurata sivuston kieltä, käyttää omaa kieltään tai vaihdella valittuja kieliä. Uusi arvonta vaihtaa vitsejä, tuntivertailuja sekä kielijärjestystä sekoitetussa pakassa. Jokainen tuntivertailu näyttää oman laskuoletuksensa.
 
 Kortit voi viedä yksitellen tai yhdessä 1080 × 1920 -videona. Sovellus käyttää MP4-vientiä, kun selain tarjoaa MP4-tallennuksen, ja muuten WebM-vientiä. Sivu on pidettävä näkyvissä tallennuksen ajan.

@@ -129,16 +129,26 @@ const themes = {
   talksList: ["#ffbd50", "#2b1933", "#ff85b4", "#211427", 1],
   other: ["#2f1657", "#ffb3da", "#7945d7", "#fff5fb", 0],
   teaching: ["#7040e6", "#fdff9e", "#ffa0d0", "#fffaff", 1],
+  backstage: ["#5de3bd", "#221537", "#ed9bff", "#1a1428", 0],
   service: ["#ff795c", "#361823", "#f7f072", "#281525", 2],
+  meetingStats: ["#dcc6fa", "#392453", "#fa77ad", "#26153b", 1],
+  admin: ["#3d1a5d", "#ffee74", "#e087f2", "#fff6ff", 2],
   funding: ["#171133", "#fdbe50", "#6248c8", "#fff5e3", 1],
   reading: ["#77e1f3", "#211336", "#ff87be", "#15112b", 0],
   coffee: ["#502047", "#ffd277", "#fa86b8", "#fff1ea", 2],
   files: ["#ff91c7", "#241036", "#ffef76", "#190f29", 1],
+  seminar: ["#f3a955", "#322034", "#f3ea84", "#2a1829", 0],
+  ideas: ["#e8ec86", "#2c1b42", "#fa8ac2", "#191127", 1],
   days: ["#2c1655", "#c5eafb", "#9d5cf0", "#fff7ff", 0],
   walk: ["#d9fb67", "#25143d", "#8e5df0", "#160f28", 2],
   knit: ["#d8b8ff", "#231536", "#f9ee79", "#20102f", 0],
   ceiling: ["#3831b2", "#fcf490", "#ffa8d0", "#fbf5fc", 1],
   films: ["#fa7458", "#2b1231", "#fdf38d", "#29162b", 2],
+  buns: ["#ffb0bd", "#2d1731", "#ebd16b", "#251029", 1],
+  puzzles: ["#92e8f0", "#26335a", "#f5a1d9", "#172146", 2],
+  museums: ["#453bd1", "#fbf587", "#ff9ec4", "#fff3ff", 0],
+  seedlings: ["#138567", "#f4fe9a", "#ffc9de", "#fbffe9", 1],
+  songs: ["#ff9b67", "#331837", "#ed92f2", "#251228", 2],
 };
 
 function fit(ctx, value, maxWidth, initial, min = 15, weight = 800, family = fonts) {
@@ -263,7 +273,30 @@ function stats(ctx, card, lastHeading, accent, secondary, text) {
     const labelSize = fit(ctx, label, 270, 21, 14, 700, regular);
     ctx.fillText(label, 202, rowY - (21 - labelSize) / 2, 275);
   }
-  if (card.style === "comparison") star(ctx, 450, y + 119, 17, .32, secondary);
+  if (card.assumption) {
+    ctx.fillStyle = text;
+    ctx.font = `700 17px ${regular}`;
+    const assumptionY = y + 157 + (lines.length - 1) * 24;
+    ctx.fillText(card.assumption, 55, assumptionY, 395);
+    star(ctx, 459, assumptionY + 25, 16, .32, secondary);
+  }
+}
+
+function punchline(ctx, joke, elapsed, index) {
+  const reveal = easing((elapsed - 300) / 490);
+  if (!reveal) return;
+  ctx.save();
+  ctx.globalAlpha = reveal;
+  ctx.translate(267, 774 + (1 - reveal) * 14);
+  ctx.rotate(index % 2 === 0 ? -.024 : .026);
+  roundRect(ctx, -210, -25, 430, 59, 9, ink);
+  roundRect(ctx, -215, -30, 430, 59, 9, "#f7ef93");
+  ctx.fillStyle = ink;
+  ctx.font = `850 19px ${regular}`;
+  const lines = wrap(ctx, joke, 393, 2);
+  const baseline = lines.length === 1 ? 7 : -4;
+  for (const [index, line] of lines.entries()) ctx.fillText(line, -200, baseline + index * 21, 398);
+  ctx.restore();
 }
 
 export function drawStory(canvas, card, elapsed, { index, length, year }) {
@@ -314,11 +347,7 @@ export function drawStory(canvas, card, elapsed, { index, length, year }) {
   }
   ctx.restore();
 
-  if (card.kicker) {
-    ctx.fillStyle = text;
-    ctx.font = `750 17px ${regular}`;
-    for (const [index, line] of wrap(ctx, card.kicker, 417, 2).entries()) ctx.fillText(line, 55, 772 + index * 18, 417);
-  }
+  if (card.kicker) punchline(ctx, card.kicker, elapsed, index);
   ctx.fillStyle = text;
   ctx.font = `bold 14px ${mono}`;
   ctx.fillText(`${String(index + 1).padStart(2, "0")} / ${String(length).padStart(2, "0")}`, 54, 828);

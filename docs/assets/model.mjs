@@ -1,12 +1,16 @@
 export const categories = ["publication", "conference", "talk", "art", "other"];
 
 export const workGroups = {
-  teachingGroup: ["courses", "teachingHours", "masters", "doctoral"],
-  officeGroup: ["meetings", "boardMeetings", "reviews", "emailMinutes"],
+  teachingGroup: ["courses", "teachingHours", "prepHours", "masters", "doctoral"],
+  officeGroup: ["meetings", "meetingCount", "boardMeetings", "reviews", "emailMinutes"],
   fundingGroup: ["proposals", "proposalHours"],
-  readingGroup: ["read", "skimmed", "coffee", "finalFiles", "reopened"],
+  backstageGroup: ["writingHours", "adminMinutes", "forms"],
+  readingGroup: ["read", "skimmed", "coffee"],
+  humorGroup: ["emailMeetings", "paperIdeas", "commentQuestions", "wrongScreen", "reviewSurprises", "finalFiles", "reopened", "pdfMinutes"],
 };
-export const decimalFields = ["teachingHours", "meetings", "emailMinutes", "proposalHours", "coffee", "weeks"];
+export const dailyMinutesFields = ["emailMinutes", "adminMinutes", "pdfMinutes"];
+export const hourFields = ["teachingHours", "prepHours", "writingHours", "meetings", "proposalHours"];
+export const decimalFields = [...hourFields, ...dailyMinutesFields, "coffee", "weeks"];
 export const workFields = [...Object.values(workGroups).flat(), "weeks"];
 
 export function helsinkiToday(now = new Date()) {
@@ -36,11 +40,16 @@ export function workSummary(period, work) {
   const weekdays = weekdaysBetween(period.start, period.end);
   const leaveDays = work.vacation ? (work.weeks ?? 0) * 5 : 0;
   const officeDays = Math.max(weekdays - leaveDays, 0);
-  const emailHours = work.emailMinutes == null ? null : work.emailMinutes * officeDays / 60;
+  const annualHours = minutes => minutes == null ? null : minutes * officeDays / 60;
+  const emailHours = annualHours(work.emailMinutes);
+  const adminHours = annualHours(work.adminMinutes);
+  const pdfHours = annualHours(work.pdfMinutes);
   const coffeeTotal = work.coffee == null ? null : work.coffee * officeDays;
   const proposalTotal = work.proposals === 0 ? 0
     : work.proposals == null || work.proposalHours == null ? null : work.proposals * work.proposalHours;
-  return { weekdays, officeDays, emailHours, coffeeTotal, proposalTotal };
+  const meetingMinutes = work.meetings != null && work.meetingCount > 0 ? work.meetings * 60 / work.meetingCount : null;
+  const prepMinutes = work.prepHours != null && work.teachingHours > 0 ? work.prepHours * 60 / work.teachingHours : null;
+  return { weekdays, officeDays, emailHours, adminHours, pdfHours, coffeeTotal, proposalTotal, meetingMinutes, prepMinutes };
 }
 
 export function activeRecords(records, period) {

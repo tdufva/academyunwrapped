@@ -52,6 +52,7 @@ async function indexedProfiles(query) {
   if (!needle) return [];
   const tokens = needle.split(" ");
   return slugs.flatMap(slug => {
+    if (slug === tomi.slug) return [];
     const profile = fromSlug(slug);
     const name = normalized(profile.name);
     const parts = name.split(" ");
@@ -89,15 +90,17 @@ export async function searchProfiles(query, signal) {
   const looksLikeUrl = /^https?:\/\//i.test(query);
   const slug = looksLikeUrl ? profileSlug(query) : null;
   if (looksLikeUrl && !slug) return { invalid: true, profiles: [] };
+  if (slug === tomi.slug) return { profiles: [tomi], direct: true };
 
   const [index, remote] = await Promise.allSettled([
     slug ? Promise.resolve([fromSlug(slug)]) : indexedProfiles(query),
     authorsFor(slug ? fromSlug(slug).name : query, signal),
   ]);
   const local = index.status === "fulfilled" ? index.value : [];
-  const online = remote.status === "fulfilled" ? remote.value : [];
+  const online = remote.status === "fulfilled"
+    ? remote.value.filter(author => author.author !== tomi.author && normalized(author.name) !== normalized(tomi.name))
+    : [];
   const profiles = local.map(profile => {
-    if (profile.key === tomi.key) return tomi;
     const name = normalized(profile.name);
     const candidates = online.filter(author => normalized(author.name) === name);
     const identical = local.filter(result => normalized(result.name) === name);

@@ -1,12 +1,12 @@
-import { drawHero, drawStory } from "./art.mjs?v=2";
-import { formatDate, formatNumber, languages, t } from "./i18n.mjs";
-import { yearCards } from "./deck.mjs";
+import { drawHero, drawStory } from "./art.mjs?v=4";
+import { formatDate, formatNumber, languages, t } from "./i18n.mjs?v=4";
+import { yearCards } from "./deck.mjs?v=4";
 import {
-  activeRecords, categories, decimalFields, helsinkiToday, periodFor, totalsFor,
+  activeRecords, categories, dailyMinutesFields, decimalFields, helsinkiToday, hourFields, periodFor, totalsFor,
   weekdaysBetween, workFields, workGroups, workSummary,
-} from "./model.mjs?v=2";
-import { fetchPublications, mergeResearch, parseAaltoFile, profileUrl, searchProfiles, tomi } from "./profiles.mjs?v=3";
-import { downloadVideo, recordCards, videoOptions } from "./video.mjs?v=2";
+} from "./model.mjs?v=4";
+import { fetchPublications, mergeResearch, parseAaltoFile, profileUrl, searchProfiles, tomi } from "./profiles.mjs?v=4";
+import { downloadVideo, recordCards, videoOptions } from "./video.mjs?v=4";
 
 const $ = id => document.getElementById(id);
 const today = helsinkiToday();
@@ -153,6 +153,10 @@ async function findProfile(event) {
   renderProfileResults();
   const result = await searchProfiles(query, controller.signal);
   if (controller.signal.aborted) return;
+  if (result.direct) {
+    selectProfile(result.profiles[0]);
+    return;
+  }
   candidates = result.profiles;
   if (result.invalid) searchState = "invalidProfile";
   else if (!candidates.length) searchState = "noResults";
@@ -285,7 +289,6 @@ function researchPanel() {
 }
 
 function buildWorkFields() {
-  const units = { teachingHours: "h", meetings: "h", proposalHours: "h", emailMinutes: "unitMinutes", coffee: "unitCup" };
   for (const [group, fields] of Object.entries(workGroups)) {
     const section = document.createElement("fieldset");
     const legend = document.createElement("legend");
@@ -298,13 +301,14 @@ function buildWorkFields() {
       caption.dataset.text = name;
       const input = document.createElement("input");
       const fractional = decimalFields.includes(name);
+      const dailyMinutes = dailyMinutesFields.includes(name);
       input.name = name;
       input.type = "number";
       input.min = "0";
-      input.max = name === "emailMinutes" ? "1440" : "1000000";
+      input.max = dailyMinutes ? "1440" : "1000000";
       input.step = fractional ? "any" : "1";
       input.inputMode = fractional ? "decimal" : "numeric";
-      input.dataset.placeholder = units[name] ?? "unitCount";
+      input.dataset.placeholder = dailyMinutes ? "unitMinutes" : hourFields.includes(name) ? "h" : name === "coffee" ? "unitCup" : "unitCount";
       label.append(caption, input);
       grid.append(label);
     }
@@ -316,7 +320,7 @@ function buildWorkFields() {
 function renderWork() {
   const dates = period();
   const { work } = yearData();
-  const { officeDays, emailHours, coffeeTotal, proposalTotal } = workSummary(dates, work);
+  const { officeDays, emailHours, coffeeTotal, proposalTotal, adminHours, pdfHours, meetingMinutes, prepMinutes } = workSummary(dates, work);
   $("work-period").textContent = `${formatDate(dates.start, language)}–${formatDate(dates.end, language)}`;
   $("vacation-weeks").hidden = !work.vacation;
   workForm.elements.weeks.disabled = !work.vacation;
@@ -326,6 +330,14 @@ function renderWork() {
     ["workdays", officeDays, ""], ["email-total", emailHours, " h"], ["proposal-total", proposalTotal, " h"], ["coffee-total", coffeeTotal, ""],
   ]) {
     $(id).textContent = value == null ? "–" : `${formatNumber(value, language)}${unit}`;
+  }
+  for (const [id, value, unit] of [
+    ["admin-total", adminHours, "h"], ["pdf-total", pdfHours, "h"],
+    ["meeting-average", meetingMinutes, "min"], ["prep-average", prepMinutes, "min"],
+  ]) {
+    const output = $(id);
+    output.parentElement.hidden = value == null;
+    output.textContent = value == null ? "" : `${formatNumber(value, language)} ${unit}`;
   }
 }
 
@@ -423,6 +435,7 @@ function renderStory() {
   $("story-note").textContent = notes.join(" ");
   $("card-language").value = cardLanguage;
   $("mix-options").hidden = cardLanguage !== "mix";
+  $("shuffle").textContent = text(cardLanguage === "mix" ? "shuffleMixed" : "shuffle");
   $("assumption-note").hidden = !cards.some(card => card.style === "comparison");
   for (const checkbox of $("mix-options").querySelectorAll("input")) {
     checkbox.checked = mixed.includes(checkbox.value);
@@ -455,9 +468,9 @@ function selectCard(index) {
   const card = cards[index];
   const canvas = $("story-canvas");
   const description = [card.heading, card.value, card.byline, ...card.rows.map(row => row.join(" ")),
-    ...(card.entries ?? []).map(item => item.title), card.kicker];
+    ...(card.entries ?? []).map(item => item.title), card.assumption, card.kicker];
   canvas.lang = card.language;
-  canvas.setAttribute("aria-label", description.filter(Boolean).join(". "));
+  canvas.setAttribute("aria-label", description.filter(Boolean).map(part => /[.!?…]$/u.test(part) ? part : `${part}.`).join(" "));
   $("card-position").textContent = `${index + 1} / ${cards.length}`;
   $("mobile-card-select").value = String(index);
   $("previous-card").disabled = index === 0;
@@ -524,7 +537,6 @@ $("ui-language").addEventListener("change", event => {
   renderTranslations();
 });
 $("profile-search").addEventListener("submit", findProfile);
-$("demo-profile").addEventListener("click", () => selectProfile(tomi));
 $("retry-source").addEventListener("click", refreshSource);
 $("import-files").addEventListener("change", importFiles);
 
