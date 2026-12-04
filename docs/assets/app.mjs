@@ -1,12 +1,12 @@
-import { drawHero, drawStory } from "./art.mjs?v=5";
-import { formatDate, formatNumber, languages, t } from "./i18n.mjs?v=5";
-import { yearCards } from "./deck.mjs?v=5";
+import { drawHero, drawStory } from "./art.mjs?v=6";
+import { formatDate, formatNumber, languages, t } from "./i18n.mjs?v=6";
+import { yearCards } from "./deck.mjs?v=6";
 import {
   activeRecords, categories, dailyMinutesFields, decimalFields, helsinkiToday, hourFields, periodFor, totalsFor,
   weeklyHourFields, workFields, workGroups, workSummary,
 } from "./model.mjs?v=5";
 import { fetchPublications, mergeResearch, parseAaltoFile, profileUrl, searchProfiles, tomi } from "./profiles.mjs?v=4";
-import { downloadVideo, recordCards, videoOptions } from "./video.mjs?v=5";
+import { canShareMp4, downloadVideo, recordCards, videoOptions } from "./video.mjs?v=6";
 
 const $ = id => document.getElementById(id);
 const today = helsinkiToday();
@@ -17,6 +17,7 @@ const yearField = $("year");
 const noMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
 const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
+const timeRanges = new Map();
 const storeKey = "academyunwrapped-v2";
 const text = (key, values) => t(language, key, values);
 
@@ -56,7 +57,9 @@ let storyFrame = 0;
 let cardIndex = 0;
 let cards = [];
 let exportJob = null;
-let exportStatus = "";
+let exportedVideo = null;
+let sharingVideo = false;
+let exportStatus = null;
 
 function profileData() {
   const key = profile?.key ?? "guest";
@@ -288,6 +291,55 @@ function researchPanel() {
   $("records").replaceChildren(...items);
 }
 
+function timeField(label, input, max, unit) {
+  const field = document.createElement("div");
+  field.className = "time-field";
+  input.id = `work-${input.name}`;
+  input.dataset.placeholder = "timeInput";
+  label.htmlFor = input.id;
+  label.id = `${input.id}-label`;
+
+  const sliderLabel = document.createElement("span");
+  sliderLabel.id = `${input.id}-slider-label`;
+  sliderLabel.className = "sr-only";
+  sliderLabel.dataset.text = "timeSlider";
+  const slider = document.createElement("input");
+  slider.type = "range";
+  slider.className = "time-slider";
+  slider.min = "0";
+  slider.max = String(max);
+  slider.step = "5";
+  slider.value = "0";
+  slider.setAttribute("aria-labelledby", `${label.id} ${sliderLabel.id}`);
+
+  const useSliderValue = () => {
+    input.value = slider.value;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+  slider.addEventListener("input", useSliderValue);
+  slider.addEventListener("pointerup", () => {
+    if (input.value === "") useSliderValue();
+  });
+  timeRanges.set(input.name, { slider, input, unit });
+
+  const track = document.createElement("div");
+  track.className = "time-track";
+  const scale = document.createElement("div");
+  scale.className = "time-scale";
+  scale.setAttribute("aria-hidden", "true");
+  const minLabel = document.createElement("span");
+  const maxLabel = document.createElement("span");
+  minLabel.textContent = "0";
+  maxLabel.textContent = `${max} ${unit}`;
+  scale.append(minLabel, maxLabel);
+  track.append(sliderLabel, slider, scale);
+  const controls = document.createElement("div");
+  controls.className = "time-controls";
+  controls.append(track, input);
+  field.append(label, controls);
+  return field;
+}
+
 function buildWorkFields() {
   for (const [group, fields] of Object.entries(workGroups)) {
     const section = document.createElement("fieldset");
@@ -309,9 +361,15 @@ function buildWorkFields() {
       input.max = dailyMinutes ? "1440" : "1000000";
       input.step = fractional ? "any" : "1";
       input.inputMode = fractional ? "decimal" : "numeric";
-      input.dataset.placeholder = dailyMinutes ? "unitMinutes" : weeklyHours ? "unitWeeklyHours" : hourFields.includes(name) ? "h" : name === "coffee" ? "unitCup" : "unitCount";
-      label.append(caption, input);
-      grid.append(label);
+      label.append(caption);
+      if (dailyMinutes || hourFields.includes(name)) {
+        const max = dailyMinutes ? 240 : weeklyHours ? 60 : 120;
+        grid.append(timeField(label, input, max, dailyMinutes ? "min" : "h"));
+      } else {
+        input.dataset.placeholder = name === "coffee" ? "unitCup" : "unitCount";
+        label.append(input);
+        grid.append(label);
+      }
     }
     section.append(legend, grid);
     $("work-fields").append(section);
@@ -333,6 +391,11 @@ function renderWork() {
   $("legacy-hours-note").hidden = previousTotals.length === 0;
   for (const [field, total] of previousTotals) {
     workForm.elements[field].value = workWeeks > 0 ? Number((work[total] / workWeeks).toFixed(2)) : "";
+  }
+  for (const { slider, input, unit } of timeRanges.values()) {
+    slider.value = Number.isFinite(input.valueAsNumber) ? String(input.valueAsNumber) : slider.min;
+    slider.setAttribute("aria-valuetext", `${formatNumber(slider.valueAsNumber, language)} ${unit}`);
+    slider.style.setProperty("--time-fill", `${100 * slider.valueAsNumber / Number(slider.max)}%`);
   }
   for (const [id, value, unit] of [
     ["workdays", officeDays, ""], ["workweeks", workWeeks, ""], ["email-total", emailHours, " h"],
@@ -471,8 +534,6 @@ function renderStory() {
     option.lang = card.language;
     return option;
   }));
-  $("download-card").disabled = !types.length || Boolean(exportJob);
-  $("download-all").disabled = !types.length || Boolean(exportJob);
   selectCard(cardIndex);
 }
 
@@ -481,7 +542,7 @@ function selectCard(index) {
   const card = cards[index];
   const canvas = $("story-canvas");
   const description = [card.heading, card.value, card.byline, ...card.rows.map(row => row.join(" ")),
-    ...(card.entries ?? []).map(item => item.title), card.assumption, card.kicker];
+    ...(card.entries ?? []).map(item => item.title), card.assumption, card.aside, card.kicker];
   canvas.lang = card.language;
   canvas.setAttribute("aria-label", description.filter(Boolean).map(part => /[.!?…]$/u.test(part) ? part : `${part}.`).join(" "));
   $("card-position").textContent = `${index + 1} / ${cards.length}`;
@@ -491,6 +552,7 @@ function selectCard(index) {
   Array.from($("card-picker").children).forEach((button, position) => {
     button.setAttribute("aria-pressed", String(position === index));
   });
+  renderVideoControls();
   cancelAnimationFrame(storyFrame);
   const started = performance.now();
   function paint(now) {
@@ -500,41 +562,115 @@ function selectCard(index) {
   paint(started);
 }
 
-function renderExportStatus() {
-  $("export-status").textContent = exportStatus ? text(exportStatus) : "";
+function videoSelection() {
+  if (!cards.length) return null;
+  const all = $("video-scope").value === "all";
+  const selection = all ? cards.map((card, index) => ({ card, index })) : [{ card: cards[cardIndex], index: cardIndex }];
+  const content = { year, length: cards.length, selection };
+  const label = all ? "recap" : selection[0].card.id;
+  return { ...content, key: JSON.stringify(content), name: `academyunwrapped-${year}-${label}` };
 }
 
-async function startExport(all) {
-  if (exportJob || !cards.length) return;
+function currentVideo(target) {
+  return target && exportedVideo?.key === target.key ? exportedVideo.file : null;
+}
+
+function renderExportStatus(target = videoSelection()) {
+  const visible = exportStatus && (exportJob || exportStatus.key === target?.key);
+  $("export-status").textContent = visible ? text(exportStatus.label) : "";
+}
+
+function setExportStatus(label, target) {
+  exportStatus = { label, key: target.key };
+  renderExportStatus();
+}
+
+function renderVideoControls() {
+  const types = videoOptions();
+  const target = videoSelection();
+  const file = currentVideo(target);
+  const busy = Boolean(exportJob) || sharingVideo;
+  const mp4Supported = types.some(type => type.startsWith("video/mp4"));
+  const showShare = mp4Supported && canShareMp4();
+  const shareReady = Boolean(file && canShareMp4(file));
+  const shareButton = $("share-video");
+  const downloadButton = $("download-video");
+  shareButton.hidden = !showShare;
+  shareButton.disabled = busy || Boolean(file && !shareReady);
+  shareButton.textContent = text(shareReady ? "openShare" : "prepareShare");
+  downloadButton.disabled = busy || !types.length;
+  downloadButton.classList.toggle("button-primary", !showShare);
+  downloadButton.classList.toggle("button-secondary", showShare);
+  $("video-scope").disabled = busy || !types.length;
+  const fallback = file?.type === "video/webm" ? "shareWebM" : "shareDownloadHint";
+  $("share-hint").textContent = mp4Supported ? text(showShare && (!file || shareReady) ? "shareHint" : fallback) : "";
+  renderExportStatus(target);
+}
+
+function downloadPreparedVideo(file, target) {
+  downloadVideo(file, file.name);
+  setExportStatus(file.type === "video/mp4" ? "savedMP4" : "savedWebM", target);
+}
+
+async function startExport(intent, target) {
+  if (exportJob || sharingVideo || !target) return;
   const controller = new AbortController();
   exportJob = controller;
-  const videoYear = year;
-  const selected = all ? cards.map((card, index) => ({ card, index })) : [{ card: cards[cardIndex], index: cardIndex }];
-  const exportLabel = all ? "recap" : selected[0].card.id;
   const progress = $("export-progress");
   progress.hidden = false;
   progress.value = 0;
-  exportStatus = "exporting";
-  renderExportStatus();
+  setExportStatus("exporting", target);
   $("cancel-export").hidden = false;
-  $("download-card").disabled = true;
-  $("download-all").disabled = true;
+  renderVideoControls();
   cancelAnimationFrame(storyFrame);
   try {
     const { blob, extension } = await recordCards({
-      selection: selected, year: videoYear, length: cards.length, signal: controller.signal,
+      selection: target.selection, year: target.year, length: target.length, signal: controller.signal,
       progress: value => { progress.value = value; },
     });
-    downloadVideo(blob, `academyunwrapped-${videoYear}-${exportLabel}.${extension}`);
-    exportStatus = extension === "mp4" ? "savedMP4" : "savedWebM";
+    const file = new File([blob], `${target.name}.${extension}`, { type: `video/${extension}` });
+    exportedVideo = { key: target.key, file };
+    if (intent === "download") downloadPreparedVideo(file, target);
+    else setExportStatus(extension === "webm" ? "shareWebM" : canShareMp4(file) ? "shareReady" : "shareUnavailable", target);
   } catch (error) {
-    exportStatus = controller.signal.aborted ? "exportCancel" : error.message === "exportHidden" ? "exportHidden" : "exportError";
+    setExportStatus(controller.signal.aborted ? "exportCancel" : error.message === "exportHidden" ? "exportHidden" : "exportError", target);
   } finally {
     exportJob = null;
     progress.hidden = true;
     $("cancel-export").hidden = true;
-    renderExportStatus();
     if (activeStep === 2) renderStory();
+  }
+}
+
+function downloadSelection() {
+  const target = videoSelection();
+  const file = currentVideo(target);
+  if (file) downloadPreparedVideo(file, target);
+  else startExport("download", target);
+}
+
+async function shareSelection() {
+  if (exportJob || sharingVideo) return;
+  const target = videoSelection();
+  const file = currentVideo(target);
+  if (!file) {
+    startExport("share", target);
+    return;
+  }
+  if (!canShareMp4(file)) {
+    setExportStatus("shareUnavailable", target);
+    return;
+  }
+  sharingVideo = true;
+  renderVideoControls();
+  try {
+    await navigator.share({ files: [file] });
+    setExportStatus("shareOpened", target);
+  } catch (error) {
+    setExportStatus(error.name === "AbortError" ? "shareReady" : "shareUnavailable", target);
+  } finally {
+    sharingVideo = false;
+    renderVideoControls();
   }
 }
 
@@ -603,8 +739,9 @@ $("shuffle").addEventListener("click", () => {
 $("mobile-card-select").addEventListener("change", event => selectCard(Number(event.target.value)));
 $("previous-card").addEventListener("click", () => selectCard(cardIndex - 1));
 $("next-card").addEventListener("click", () => selectCard(cardIndex + 1));
-$("download-card").addEventListener("click", () => startExport(false));
-$("download-all").addEventListener("click", () => startExport(true));
+$("video-scope").addEventListener("change", renderVideoControls);
+$("download-video").addEventListener("click", downloadSelection);
+$("share-video").addEventListener("click", shareSelection);
 $("cancel-export").addEventListener("click", () => exportJob?.abort());
 
 const hero = $("hero-art");

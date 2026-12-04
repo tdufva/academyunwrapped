@@ -251,12 +251,58 @@ function picks(ctx, card, accent, secondary) {
   }
 }
 
-function stats(ctx, card, lastHeading, accent, secondary, text) {
+function publicationConfetti(ctx, elapsed) {
+  const phase = (elapsed % 2100) / 1000;
+  const colors = ["#732de8", "#f9389a", "#ff8e26", "#faf1ff"];
+  ctx.save();
+  ctx.globalAlpha = .26;
+  burst(ctx, 271, 379, 195 + 20 * Math.sin(elapsed / 470), 141, 13, elapsed / 3800, "#ff8dc5");
+  ctx.globalAlpha = .86;
+  star(ctx, 86, 315, 27 + 6 * Math.sin(elapsed / 190), -elapsed / 900, colors[0]);
+  star(ctx, 454, 272, 21 + 5 * Math.cos(elapsed / 240), elapsed / 950, colors[1]);
+  star(ctx, 468, 486, 26 + 5 * Math.sin(elapsed / 230), elapsed / 700, colors[0]);
+
+  for (let piece = 0; piece < 48; piece++) {
+    const time = phase - (piece % 6) * .075;
+    if (time < 0 || time > 1.65) continue;
+    const side = piece % 2;
+    const vx = (side ? 1 : -1) * (51 + (piece * 47) % 147);
+    const vy = -52 - (piece * 37) % 163;
+    const x = 268 + vx * time;
+    const y = 405 + vy * time + 90 * time ** 2;
+    ctx.save();
+    ctx.globalAlpha = .88 * Math.min(1, time * 6, (1.65 - time) * 4);
+    ctx.translate(x, y);
+    ctx.rotate(piece + time * (side ? 6 : -6));
+    ctx.fillStyle = colors[piece % colors.length];
+    ctx.fillRect(-3, -6, 6 + piece % 5, 10 + piece % 8);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function stats(ctx, card, lastHeading, accent, secondary, text, elapsed) {
   const [[value, units], ...other] = card.rows;
-  const y = Math.max(418, lastHeading + 158);
+  const celebration = card.id === "output";
+  const y = celebration ? Math.max(469, lastHeading + 214) : Math.max(418, lastHeading + 158);
   ctx.fillStyle = accent;
-  fit(ctx, value, 435, card.style === "comparison" ? 111 : 132, 30, 900);
-  ctx.fillText(value, 47, y, 440);
+  if (celebration) {
+    ctx.save();
+    const rise = easing(elapsed / 730);
+    const scale = .65 + .35 * rise + .13 * Math.sin(rise * Math.PI);
+    ctx.translate(267, y + 20 * (1 - rise));
+    ctx.scale(scale, scale);
+    ctx.textAlign = "center";
+    fit(ctx, value, 421, 229, 30, 900);
+    ctx.fillStyle = "#a874ff";
+    ctx.fillText(value, 7, 9, 423);
+    ctx.fillStyle = accent;
+    ctx.fillText(value, 0, 0, 423);
+    ctx.restore();
+  } else {
+    fit(ctx, value, 435, card.style === "comparison" ? 111 : 132, 30, 900);
+    ctx.fillText(value, 47, y, 440);
+  }
   ctx.font = `800 26px ${regular}`;
   const lines = wrap(ctx, units, 423, 2);
   for (const [line, label] of lines.entries()) ctx.fillText(label, 54, y + 43 + line * 27, 423);
@@ -283,18 +329,17 @@ function stats(ctx, card, lastHeading, accent, secondary, text) {
   }
 }
 
-function punchline(ctx, joke, elapsed, index) {
-  const reveal = easing((elapsed - 300) / 490);
+function storySticker(ctx, message, { reveal, y, angle, color }) {
   if (!reveal) return;
   ctx.save();
   ctx.globalAlpha = reveal;
-  ctx.translate(267, 774 + (1 - reveal) * 14);
-  ctx.rotate(index % 2 === 0 ? -.024 : .026);
+  ctx.translate(267, y + (1 - reveal) * 14);
+  ctx.rotate(angle);
   roundRect(ctx, -210, -25, 430, 59, 9, ink);
-  roundRect(ctx, -215, -30, 430, 59, 9, "#f7ef93");
+  roundRect(ctx, -215, -30, 430, 59, 9, color);
   ctx.fillStyle = ink;
   ctx.font = `850 19px ${regular}`;
-  const lines = wrap(ctx, joke, 393, 2);
+  const lines = wrap(ctx, message, 393, 2);
   const baseline = lines.length === 1 ? 7 : -4;
   for (const [index, line] of lines.entries()) ctx.fillText(line, -200, baseline + index * 21, 398);
   ctx.restore();
@@ -326,6 +371,7 @@ export function drawStory(canvas, card, elapsed, { index, length, year }) {
     for (let i = 0; i < 6; i++) ctx.strokeRect(-24 + i * 10, -122 + i * 8, 181, 275);
   }
   ctx.restore();
+  if (card.id === "output") publicationConfetti(ctx, elapsed);
 
   ctx.fillStyle = text;
   ctx.font = `bold 15px ${mono}`;
@@ -344,11 +390,18 @@ export function drawStory(canvas, card, elapsed, { index, length, year }) {
   } else {
     const lastHeading = heading(ctx, card.heading, 235, text, card.style === "comparison" ? 44 : 53);
     if (card.style === "picks") picks(ctx, card, accent, secondary);
-    else stats(ctx, card, lastHeading, accent, secondary, text);
+    else stats(ctx, card, lastHeading, accent, secondary, text, elapsed);
   }
   ctx.restore();
 
-  if (card.kicker) punchline(ctx, card.kicker, elapsed, index);
+  if (card.aside) {
+    storySticker(ctx, card.aside, { reveal: easing((elapsed - 570) / 490), y: 680, angle: -.045, color: "#e8c6ff" });
+  }
+  if (card.kicker) {
+    storySticker(ctx, card.kicker, {
+      reveal: easing((elapsed - 300) / 490), y: 774, angle: index % 2 === 0 ? -.024 : .026, color: "#f7ef93",
+    });
+  }
   ctx.fillStyle = text;
   ctx.font = `bold 14px ${mono}`;
   ctx.fillText(`${String(index + 1).padStart(2, "0")} / ${String(length).padStart(2, "0")}`, 54, 828);

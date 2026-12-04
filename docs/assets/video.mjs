@@ -1,4 +1,4 @@
-import { drawStory } from "./art.mjs?v=5";
+import { drawStory } from "./art.mjs?v=6";
 
 const mp4Types = ["video/mp4;codecs=avc1.420034", "video/mp4;codecs=avc1", "video/mp4"];
 const webmTypes = ["video/webm;codecs=vp8", "video/webm"];
@@ -6,6 +6,12 @@ const webmTypes = ["video/webm;codecs=vp8", "video/webm"];
 export function videoOptions() {
   if (!globalThis.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return [];
   return [...mp4Types, ...webmTypes].filter(type => MediaRecorder.isTypeSupported(type));
+}
+
+export function canShareMp4(file) {
+  if (typeof navigator.share !== "function" || typeof navigator.canShare !== "function") return false;
+  const media = file ?? new File([], "academyunwrapped.mp4", { type: "video/mp4" });
+  return media.type === "video/mp4" && navigator.canShare({ files: [media] });
 }
 
 export async function recordCards({ selection, year, length, signal, progress }) {

@@ -1,9 +1,10 @@
-import { formatNumber, languages } from "./i18n.mjs?v=5";
+import { formatNumber, languages } from "./i18n.mjs?v=6";
 import { dealLanguages, seededRandom, shuffle, totalsFor, workSummary } from "./model.mjs?v=5";
 
 const copy = {
   cover: ["Akateeminen vuoteni", "Mitt akademiska år", "My academic year"],
   output: ["Kirjoitit sen.", "Du skrev det.", "You wrote it."],
+  outputAside: ["Ja oi, montako litraa hikeä, kahvia ja vertaisarvioitua epätoivoa tähän meni?", "Och åh, hur många liter svett, kaffe och sakkunniggranskad förtvivlan gick det åt?", "And oh, how many litres of sweat, coffee and peer-reviewed despair went into this?"],
   outputList: ["Nostot julkaisuista", "Publikationer i fokus", "Publication highlights"],
   publication: ["julkaisua", "publikationer", "publications"],
   art: ["taiteellista tuotosta", "konstnärliga arbeten", "artistic outputs"],
@@ -94,6 +95,8 @@ const copy = {
 };
 
 const singularCounts = {
+  publication: ["julkaisu", "publikation", "publication"],
+  art: ["taiteellinen tuotos", "konstnärligt arbete", "artistic output"],
   wordFrustrations: ["hermostuminen Wordiin", "gång Word gick dig på nerverna", "time Word got on your nerves"],
   oneDriveLosses: ["kerta, jolloin OneDrive hukkasi tiedoston", "gång OneDrive tappade bort en fil", "time OneDrive lost a file"],
   teamsMissing: ["kadonnut Teams-kanava", "försvunnen Teams-kanal", "missing Teams channel"],
@@ -328,6 +331,7 @@ export function yearCards({ year, name, records, work, period, enabledLanguages,
       byline: card.style === "cover" ? name : undefined,
       value: card.style === "cover" ? String(year) : undefined,
       entries: card.entries,
+      aside: card.id === "output" ? word("outputAside", language) : undefined,
       kicker: joke?.[languages.indexOf(language)],
       assumption: card.assumption && word(card.assumption, language),
       rows: (card.metrics ?? []).map(([label, number, unit, estimated]) => {
