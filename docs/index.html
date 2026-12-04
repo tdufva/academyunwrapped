@@ -7,7 +7,7 @@
   <meta name="description" content="Kokoa akateeminen vuotesi animoiduiksi tarinakorteiksi.">
   <title>Academy Unwrapped</title>
   <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./assets/style.css?v=6">
+  <link rel="stylesheet" href="./assets/style.css?v=8">
 </head>
 <body>
   <header class="site-header">
@@ -61,7 +61,7 @@
             <div class="profile-block">
               <div class="panel-heading"><div><h3 data-text="profileTitle"></h3><p data-text="searchHint"></p></div></div>
               <form id="profile-search" class="search-form">
-                <label><span data-text="profileLabel"></span><input id="profile-query" type="search" maxlength="250" required data-placeholder="searchPlaceholder"></label>
+                <label><span data-text="profileLabel"></span><input id="profile-query" type="search" maxlength="250" autocapitalize="off" spellcheck="false" required data-placeholder="searchPlaceholder"></label>
                 <button type="submit" class="button button-primary" data-text="search"></button>
               </form>
               <p class="form-hint" id="profile-status" role="status"></p>
@@ -73,7 +73,11 @@
 
             <div class="panel-heading">
               <div><h3 data-text="sourceTitle"></h3><p id="source-name"></p></div>
-              <a class="text-link" id="source-link" href="https://research.aalto.fi/en/persons/" target="_blank" rel="noopener noreferrer" data-text="opened" hidden></a>
+              <div class="source-links">
+                <a class="text-link" id="source-aalto" target="_blank" rel="noopener noreferrer" data-text="sourceAaltoLink" hidden></a>
+                <a class="text-link" id="source-orcid" target="_blank" rel="noopener noreferrer" data-text="sourceOrcidLink" hidden></a>
+                <a class="text-link" id="source-openalex" target="_blank" rel="noopener noreferrer" data-text="sourceOpenAlexLink" hidden></a>
+              </div>
             </div>
             <div class="metrics" id="research-counts" data-aria="library"></div>
             <p class="source-note" id="source-note" role="status"></p>
@@ -198,6 +202,6 @@
     <a class="text-link" href="https://research.aalto.fi/en/" target="_blank" rel="noopener noreferrer" data-text="portal"></a>
   </footer>
 
-  <script type="module" src="./assets/app.mjs?v=7"></script>
+  <script type="module" src="./assets/app.mjs?v=8"></script>
 </body>
 </html>

@@ -1,11 +1,13 @@
 import { drawHero, drawStory } from "./art.mjs?v=6";
-import { formatDate, formatNumber, languages, t } from "./i18n.mjs?v=6";
+import { formatDate, formatNumber, languages, t } from "./i18n.mjs?v=8";
 import { yearCards } from "./deck.mjs?v=6";
 import {
   activeRecords, categories, dailyMinutesFields, decimalFields, helsinkiToday, hourFields, periodFor, totalsFor,
   weeklyHourFields, workFields, workGroups, workSummary,
 } from "./model.mjs?v=5";
-import { fetchPublications, mergeResearch, parseAaltoFile, profileUrl, searchProfiles, tomi } from "./profiles.mjs?v=7";
+import {
+  fetchOrcidWorks, fetchPublications, mergeResearch, parseAaltoFile, profileQuery, profileUrl, searchProfiles, tomi,
+} from "./profiles.mjs?v=8";
 import { canShareMp4, downloadVideo, recordCards, videoOptions } from "./video.mjs?v=6";
 
 const $ = id => document.getElementById(id);
@@ -38,6 +40,7 @@ const previous = readStorage("academyunwrapped-v1");
 const defaultsToTomi = !Object.hasOwn(saved, "profile") && Object.keys(previous.byYear ?? {}).length > 0;
 const profiles = saved.profiles ?? (defaultsToTomi ? { [tomi.key]: { years: previous.byYear, imports: [] } } : {});
 let profile = saved.profile ?? (defaultsToTomi ? tomi : null);
+if (profile?.key === tomi.key) profile = tomi;
 let year = [saved.year, previous.year].find(value => Number.isInteger(value) && value >= 2000 && value <= currentYear) ?? currentYear;
 let language = languages.includes(saved.language) ? saved.language : "fi";
 let cardLanguage = ["ui", "mix", ...languages].includes(saved.cardLanguage) ? saved.cardLanguage : "ui";
@@ -50,6 +53,7 @@ let sourceController = null;
 let searchController = null;
 let searchState = "";
 let lastQuery = "";
+let nameQuery = false;
 let candidates = [];
 let importStatus = null;
 let activeStep = 0;
@@ -129,7 +133,7 @@ function renderProfileResults() {
     button.addEventListener("click", () => selectProfile(candidate));
     return button;
   });
-  if (lastQuery && !/^https?:\/\//i.test(lastQuery) && !["searching", "invalidProfile"].includes(searchState)) {
+  if (lastQuery && nameQuery && searchState !== "searching") {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "text-button";
@@ -145,8 +149,9 @@ async function findProfile(event) {
   const query = $("profile-query").value.trim();
   if (!query) return;
   lastQuery = query;
+  nameQuery = profileQuery(query).kind === "name";
   const portalQuery = new URL("https://research.aalto.fi/en/persons/");
-  if (!/^https?:\/\//i.test(query)) portalQuery.searchParams.set("search", query);
+  if (nameQuery) portalQuery.searchParams.set("search", query);
   $("portal-search").href = portalQuery.href;
   searchController?.abort();
   const controller = new AbortController();
@@ -161,7 +166,7 @@ async function findProfile(event) {
     return;
   }
   candidates = result.profiles;
-  if (result.invalid) searchState = "invalidProfile";
+  if (result.status) searchState = result.status;
   else if (!candidates.length) searchState = "noResults";
   else searchState = result.offline ? "searchFallback" : "candidates";
   renderProfileResults();
@@ -169,7 +174,21 @@ async function findProfile(event) {
 
 function selectProfile(next) {
   searchController?.abort();
-  profile = next;
+  const known = profiles[next.key]?.profile ?? [profile, ...Object.values(profiles).map(data => data.profile)]
+    .find(candidate => candidate && (
+      candidate.key === next.key || next.slug && candidate.slug === next.slug
+      || (!next.slug || !candidate.slug) && (
+        next.author && candidate.author === next.author || next.orcid && candidate.orcid === next.orcid
+      )
+    ));
+  const key = Object.hasOwn(profiles, next.key) ? next.key : known?.key ?? next.key;
+  profile = known ? {
+    ...known, ...next, key,
+    slug: next.slug || known.slug,
+    author: next.author || known.author,
+    orcid: next.orcid || known.orcid,
+  } : next;
+  profileData().profile = profile;
   $("profile-query").value = next.name;
   lastQuery = "";
   searchState = "";
@@ -189,23 +208,31 @@ async function refreshSource() {
   sourceController = controller;
   const activeProfile = profile;
   const checked = activeProfile?.key === tomi.key ? snapshot?.years?.[year] : null;
+  const hasPublications = Boolean(activeProfile?.author || activeProfile?.orcid);
   if (checked) {
     source = { mode: "sourceSnapshot", date: checked.checked, records: snapshot.records };
   } else {
-    source = { mode: activeProfile?.author ? "loading" : "sourceLocal", records: [] };
+    source = { mode: hasPublications ? "loading" : "sourceLocal", records: [] };
   }
   researchPanel();
   if (activeStep === 2) renderStory();
-  if (checked || !activeProfile?.author) return;
+  if (checked || !hasPublications) return;
 
-  try {
-    const data = await fetchPublications(activeProfile.author, period(), controller.signal);
-    if (controller.signal.aborted) return;
-    source = { mode: data.limited ? "sourceLimited" : "sourceLoaded", records: data.records };
-  } catch {
-    if (controller.signal.aborted) return;
-    source = { mode: "sourceUnavailable", records: [] };
-  }
+  const dates = period();
+  const requests = [];
+  if (activeProfile.author) requests.push(["OpenAlex", fetchPublications(activeProfile.author, dates, controller.signal)]);
+  if (activeProfile.orcid) requests.push(["ORCID", fetchOrcidWorks(activeProfile.orcid, dates, controller.signal)]);
+  const results = await Promise.allSettled(requests.map(([, request]) => request));
+  if (controller.signal.aborted) return;
+  const loaded = results.flatMap(result => result.status === "fulfilled" ? [result.value] : []);
+  const providers = requests.filter((_, index) => results[index].status === "fulfilled").map(([name]) => name);
+  source = {
+    mode: loaded.length ? "sourceLoaded" : "sourceUnavailable",
+    records: mergeResearch(...loaded.map(data => data.records)),
+    providers,
+    partial: loaded.length > 0 && loaded.length < requests.length,
+    limited: loaded.some(data => data.limited),
+  };
   researchPanel();
   if (activeStep === 2) renderStory();
 }
@@ -215,20 +242,32 @@ function researchPanel() {
   const found = researchRecords();
   const totals = totalsFor(selectedRecords());
   $("source-name").textContent = profile?.name ?? "";
-  const link = $("source-link");
-  link.hidden = !profile?.slug && !profile?.author;
-  if (!link.hidden) link.href = profile.slug ? profileUrl(profile.slug) : `https://openalex.org/${profile.author}`;
+  for (const [id, url] of [
+    ["source-aalto", profile?.slug && profileUrl(profile.slug)],
+    ["source-orcid", profile?.orcid && `https://orcid.org/${profile.orcid}`],
+    ["source-openalex", profile?.author && `https://openalex.org/authors/${profile.author}`],
+  ]) {
+    const link = $(id);
+    link.hidden = !url;
+    if (url) link.href = url;
+    else link.removeAttribute("href");
+  }
   if (source?.mode === "sourceSnapshot") {
     $("source-note").textContent = text("sourceSnapshot", { date: formatDate(source.date, language) });
   } else {
-    $("source-note").textContent = text(source?.mode ?? "sourceLocal");
+    const providers = new Intl.ListFormat(language).format(source?.providers ?? []);
+    $("source-note").textContent = [
+      text(source?.mode ?? "sourceLocal", { providers }),
+      source?.partial && text("sourcePartial"),
+      source?.limited && text("sourceLimited"),
+    ].filter(Boolean).join(" ");
   }
-  $("retry-source").hidden = source?.mode !== "sourceUnavailable";
+  $("retry-source").hidden = source?.mode !== "sourceUnavailable" && !source?.partial;
   $("research-counts").replaceChildren(...categories.map(category => {
     const tile = document.createElement("div");
     tile.className = "metric";
     const number = document.createElement("strong");
-    const verified = source?.mode === "sourceSnapshot" || category === "publication" && ["sourceLoaded", "sourceLimited"].includes(source?.mode)
+    const verified = source?.mode === "sourceSnapshot" || category === "publication" && source?.mode === "sourceLoaded"
       || [...found, ...additions].some(record => record.category === category);
     number.textContent = verified ? formatNumber(totals[category], language) : "–";
     const caption = document.createElement("span");
@@ -249,7 +288,7 @@ function researchPanel() {
     }
     const metadata = document.createElement("small");
     const date = record.date?.length === 10 ? formatDate(record.date, language) : record.date;
-    const sourceName = record.source === "OpenAlex" ? record.source : record.url ? new URL(record.url).hostname : text("own");
+    const sourceName = record.source ?? (record.url ? new URL(record.url).hostname : text("own"));
     metadata.textContent = [text(record.category), sourceName, date].filter(Boolean).join(" · ");
     detail.append(title, metadata);
     const include = document.createElement("input");

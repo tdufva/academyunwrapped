@@ -262,7 +262,9 @@ input:is([type="radio"], [type="checkbox"]) { accent-color: var(--lime); width: 
 }
 .profile-results button:not(.text-button):hover { border-color: var(--lime); }
 .profile-results small { overflow-wrap: anywhere; color: var(--muted); font-size: .79rem; }
-.profile-links { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.profile-links, .source-links { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.profile-links { margin-top: 14px; }
+.source-links:not(:has(a:not([hidden]))) { display: none; }
 .text-button { border: 0; background: transparent; padding: 0; justify-self: start; color: var(--lavender); font-weight: 690; text-decoration: underline; text-underline-offset: .22em; text-align: left; }
 .text-button:hover { color: var(--lime); }
 .file-control { max-width: 480px; }

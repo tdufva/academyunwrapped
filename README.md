@@ -6,9 +6,11 @@ Academy Unwrapped tekee akateemisesta vuodesta animoidun tarinapakan. Staattinen
 
 Aja projektin juuresta `python3 -m http.server 4173 --directory docs` ja avaa http://localhost:4173.
 
-## Aallon profiilit ja julkaisut
+## Tutkijaprofiilit ja tutkimusmerkinnät
 
-Nimihaku käyttää [Aallon julkisen tutkimusportaalin sivukarttaa](https://research.aalto.fi/sitemap.xml) ja [OpenAlexin hakua](https://help.openalex.org/api/authentication/), joka rajataan Aaltoon affilioituneisiin tekijöihin. Hakutulos näyttää julkisen Aalto-profiililinkin, kun se löytyy hakemistosta. Yksikäsitteisellä nimiosumalla sovellus hakee valitun vuoden julkaisut OpenAlexista. Palvelu voi rajoittaa hakua esimerkiksi jaetussa verkossa. Sivustolle ei tarvita API-avainta.
+Nimihaku käyttää Aallon julkisen tutkimusportaalin sivukarttaa ja Aaltoon affilioituneisiin tekijöihin rajattua OpenAlex-hakua. Hakukenttään voi liittää myös julkisen Aalto-profiililinkin, ORCID-tunnisteen tai -linkin tai OpenAlexin A-alkuisen tekijätunnisteen tai profiililinkin. ORCID- ja OpenAlex-tunnisteet toimivat myös muille kuin Aallon tutkijoille. [Aallon sivukartta](https://research.aalto.fi/sitemap.xml)
+
+Sovellus hakee valitun vuoden merkintöjä löytyneiden tunnisteiden perusteella ORCIDin ja OpenAlexin julkisista rajapinnoista ja poistaa päällekkäisiä merkintöjä. ORCIDista tuodaan päivätyt julkiset työt, myös profiiliin kirjatut esitykset ja taiteelliset työt. Aallon linkki tunnistetaan myös silloin, kun tutkija on lisännyt sen julkiseen ORCID-profiiliinsa. Haku toimii ilman kirjautumista ja API-avainta. Palvelut voivat rajoittaa hakua esimerkiksi jaetussa verkossa. [ORCIDin rajapinta](https://info.orcid.org/documentation/api-tutorials/api-tutorial-read-data-on-a-record/) · [OpenAlexin ORCID-haku](https://help.openalex.org/data/authors/orcid/)
 
 Aallon portaaliin voi siirtyä tarkistamaan profiilin ja tallentamaan sen englanninkielisiä listauksia HTML-muodossa. Sovellus tuo tiedostoista julkaisu-, aktiviteetti-, projekti-, media- ja palkintomerkintöjä valittuun profiiliin. Merkintöjä voi täydentää tai rajata myös käsin. `docs/data/aalto.json` sisältää Tomi Slotte Dufvan vuoden 2026 tarkistetun poiminnan 4.12.2026.
 
