@@ -78,6 +78,18 @@ p, h1, h2, h3 { margin: 0; }
 .metric strong, .work-result strong { color: var(--lime); font-size: clamp(1.8rem, 3vw, 2.45rem); line-height: 1; letter-spacing: -.06em; font-weight: 850; font-variant-numeric: tabular-nums; }
 .metric span { font-size: .9rem; line-height: 1.25; color: var(--muted); overflow-wrap: anywhere; }
 .source-note, .form-hint { color: var(--muted); font-size: .92rem; margin-block: 14px; }
+.estimate-guide {
+  display: grid;
+  gap: .32rem;
+  padding: .8rem 1rem;
+  border: 1px solid var(--border);
+  border-inline-start: .22rem solid var(--lime);
+  border-radius: .55rem;
+  background: var(--inset);
+  color: var(--muted);
+}
+.estimate-guide p { margin: 0; }
+.estimate-guide strong { color: var(--text); }
 .record-details { border-top: 1px solid var(--border); padding-block: .8rem; }
 .record-details summary { width: fit-content; cursor: pointer; color: var(--lavender); font-weight: 700; }
 .records { display: grid; gap: 0; list-style: none; padding: 0; margin: 12px 0 0; }

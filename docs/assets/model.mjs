@@ -1,15 +1,23 @@
 export const categories = ["publication", "conference", "talk", "art", "other"];
 
+export const weeklyHourFields = {
+  teachingHoursPerWeek: "teachingHours",
+  prepHoursPerWeek: "prepHours",
+  writingHoursPerWeek: "writingHours",
+  meetingHoursPerWeek: "meetings",
+};
+
 export const workGroups = {
-  teachingGroup: ["courses", "teachingHours", "prepHours", "masters", "doctoral"],
-  officeGroup: ["meetings", "meetingCount", "boardMeetings", "reviews", "emailMinutes"],
+  teachingGroup: ["courses", "teachingHoursPerWeek", "prepHoursPerWeek", "masters", "doctoral"],
+  officeGroup: ["meetingHoursPerWeek", "meetingCount", "boardMeetings", "reviews", "emailMinutes"],
   fundingGroup: ["proposals", "proposalHours"],
-  backstageGroup: ["writingHours", "adminMinutes", "forms"],
+  backstageGroup: ["writingHoursPerWeek", "adminMinutes", "forms"],
   readingGroup: ["read", "skimmed", "coffee"],
   humorGroup: ["emailMeetings", "paperIdeas", "commentQuestions", "wrongScreen", "reviewSurprises", "finalFiles", "reopened", "pdfMinutes"],
+  techGroup: ["wordFrustrations", "oneDriveLosses", "teamsMissing", "verifiedSignIns"],
 };
 export const dailyMinutesFields = ["emailMinutes", "adminMinutes", "pdfMinutes"];
-export const hourFields = ["teachingHours", "prepHours", "writingHours", "meetings", "proposalHours"];
+export const hourFields = [...Object.keys(weeklyHourFields), "proposalHours"];
 export const decimalFields = [...hourFields, ...dailyMinutesFields, "coffee", "weeks"];
 export const workFields = [...Object.values(workGroups).flat(), "weeks"];
 
@@ -40,6 +48,11 @@ export function workSummary(period, work) {
   const weekdays = weekdaysBetween(period.start, period.end);
   const leaveDays = work.vacation ? (work.weeks ?? 0) * 5 : 0;
   const officeDays = Math.max(weekdays - leaveDays, 0);
+  const workWeeks = officeDays / 5;
+  const periodHours = Object.fromEntries(Object.entries(weeklyHourFields).map(([field, total]) => [
+    total, work[field] == null ? work[total] ?? null : work[field] * workWeeks,
+  ]));
+  const { meetings, prepHours, teachingHours } = periodHours;
   const annualHours = minutes => minutes == null ? null : minutes * officeDays / 60;
   const emailHours = annualHours(work.emailMinutes);
   const adminHours = annualHours(work.adminMinutes);
@@ -47,9 +60,9 @@ export function workSummary(period, work) {
   const coffeeTotal = work.coffee == null ? null : work.coffee * officeDays;
   const proposalTotal = work.proposals === 0 ? 0
     : work.proposals == null || work.proposalHours == null ? null : work.proposals * work.proposalHours;
-  const meetingMinutes = work.meetings != null && work.meetingCount > 0 ? work.meetings * 60 / work.meetingCount : null;
-  const prepMinutes = work.prepHours != null && work.teachingHours > 0 ? work.prepHours * 60 / work.teachingHours : null;
-  return { weekdays, officeDays, emailHours, adminHours, pdfHours, coffeeTotal, proposalTotal, meetingMinutes, prepMinutes };
+  const meetingMinutes = meetings != null && work.meetingCount > 0 ? meetings * 60 / work.meetingCount : null;
+  const prepMinutes = prepHours != null && teachingHours > 0 ? prepHours * 60 / teachingHours : null;
+  return { weekdays, officeDays, workWeeks, periodHours, emailHours, adminHours, pdfHours, coffeeTotal, proposalTotal, meetingMinutes, prepMinutes };
 }
 
 export function activeRecords(records, period) {

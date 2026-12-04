@@ -1,5 +1,5 @@
-import { formatNumber, languages } from "./i18n.mjs?v=4";
-import { dealLanguages, seededRandom, shuffle, totalsFor, workSummary } from "./model.mjs?v=4";
+import { formatNumber, languages } from "./i18n.mjs?v=5";
+import { dealLanguages, seededRandom, shuffle, totalsFor, workSummary } from "./model.mjs?v=5";
 
 const copy = {
   cover: ["Akateeminen vuoteni", "Mitt akademiska år", "My academic year"],
@@ -15,15 +15,15 @@ const copy = {
   otherCount: ["muuta merkintää", "övriga poster", "other records"],
   teaching: ["Luokkahuoneessa", "I klassrummet", "In the classroom"],
   courses: ["opetettua kurssia", "undervisade kurser", "courses taught"],
-  teachingHours: ["opetusta", "undervisning", "of teaching"],
+  teachingHours: ["opetusta, arvio", "undervisning, uppskattning", "of teaching, estimated"],
   backstage: ["Akateemiset kulissit", "Bakom akademins kulisser", "Behind the academic scenes"],
-  writingHours: ["tutkimustekstien työstämistä", "med forskningstexter", "working on research texts"],
-  prepHours: ["opetuksen valmistelua", "undervisningsförberedelser", "of teaching preparation"],
+  writingHours: ["tutkimustekstien työstämistä, arvio", "med forskningstexter, uppskattning", "of research writing, estimated"],
+  prepHours: ["opetuksen valmistelua, arvio", "undervisningsförberedelser, uppskattning", "of teaching prep, estimated"],
   prepAverage: ["valmistelua per opetustunti", "förberedelse per undervisningstimme", "of prep per teaching hour"],
   masters: ["maisterin opinnäytettä", "magisterarbeten", "master’s theses"],
   doctoral: ["tohtoriopiskelijaa", "doktorander", "doctoral researchers"],
   service: ["Kalenteri vei voiton.", "Kalendern vann.", "The calendar won."],
-  meetings: ["kokouksia", "möten", "of meetings"],
+  meetings: ["kokouksia, arvio", "möten, uppskattning", "of meetings, estimated"],
   meetingStats: ["Olisiko riittänyt viesti?", "Hade ett mejl räckt?", "Could it have been an email?"],
   meetingCount: ["kokousta", "möten", "meetings"],
   meetingAverage: ["keskimäärin per kokous", "i genomsnitt per möte", "on average per meeting"],
@@ -56,6 +56,11 @@ const copy = {
   ideas: ["Tästä saisi artikkelin.", "Det här kunde bli en artikel.", "There’s a paper in that."],
   paperIdeas: ["”tästä saisi artikkelin” -hetkeä", "”det här kunde bli en artikel”-ögonblick", "“there’s a paper in that” moments"],
   reviewSurprises: ["”luulin olevani valmis” -hetkeä", "”jag trodde jag var klar”-ögonblick", "“I thought I was done” moments"],
+  tech: ["Digiarjen klassikot", "Den digitala vardagens klassiker", "Digital work-life classics"],
+  wordFrustrations: ["hermostumista Wordiin", "gånger Word gick dig på nerverna", "times Word got on your nerves"],
+  oneDriveLosses: ["kertaa OneDrive hukkasi tiedoston", "gånger OneDrive tappade bort en fil", "times OneDrive lost a file"],
+  teamsMissing: ["kadonnutta Teams-kanavaa", "försvunna Teams-kanaler", "missing Teams channels"],
+  verifiedSignIns: ["uudelleenkirjautumista lisävahvistuksella", "nya inloggningar med extra verifiering", "repeat sign-ins with extra verification"],
   days: ["Kalenterin välissä", "Mellan kalenderbladen", "Between calendar pages"],
   leave: ["lomaviikkoa", "semesterveckor", "weeks of leave"],
   emailDay: ["sähköpostia per työpäivä", "e-post per arbetsdag", "of email per workday"],
@@ -88,6 +93,13 @@ const copy = {
   songsAssumption: ["Oletus 4 minuuttia per kappale", "Antagande: 4 minuter per låt", "Assumption: 4 minutes per song"],
 };
 
+const singularCounts = {
+  wordFrustrations: ["hermostuminen Wordiin", "gång Word gick dig på nerverna", "time Word got on your nerves"],
+  oneDriveLosses: ["kerta, jolloin OneDrive hukkasi tiedoston", "gång OneDrive tappade bort en fil", "time OneDrive lost a file"],
+  teamsMissing: ["kadonnut Teams-kanava", "försvunnen Teams-kanal", "missing Teams channel"],
+  verifiedSignIns: ["uudelleenkirjautuminen lisävahvistuksella", "ny inloggning med extra verifiering", "repeat sign-in with extra verification"],
+};
+
 const jokes = {
   cover: [
     ["Hyväksytty pienin korjauksin.", "Godkänd med små ändringar.", "Accepted with minor revisions."],
@@ -117,13 +129,25 @@ const jokes = {
     ["Arviointikriteerit oli luettu. Palautteen jälkeen.", "Bedömningskriterierna lästes. Efter responsen.", "The rubric was read. After the feedback."],
     ["”Näkyykö tämä tentissä?” kysyi fiksuin kuulija.", "”Kommer det här på tentan?” frågade den skarpaste lyssnaren.", "“Will this be on the exam?” asked the sharpest listener."],
   ],
+  teachingEstimate: [
+    ["Tavallinen opetusviikko tunnetaan lähinnä teoreettisena mallina.", "En vanlig undervisningsvecka är mest en teoretisk modell.", "A typical teaching week is largely a theoretical model."],
+    ["Kalenteri antoi aineiston. Muisti teki vertaisarvioinnin.", "Kalendern gav underlaget. Minnet stod för granskningen.", "The calendar provided the data. Memory did the peer review."],
+  ],
   backstage: [
     ["Kirjoitit kappaleen. Siirsit pilkun. Palautit pilkun.", "Du skrev ett stycke. Flyttade kommat. Flyttade tillbaka det.", "You wrote a paragraph. Moved a comma. Moved it back."],
     ["Ensimmäinen luonnos oli valmis. Sitten syntyi uusi tiedosto.", "Det första utkastet blev klart. Sedan fick det en ny fil.", "The first draft was done. Then it got a new file."],
   ],
+  backstageEstimate: [
+    ["Aineistona muisti, kalenteri ja kaksi puolikasta kahvia.", "Underlaget var minnet, kalendern och två halva kaffekoppar.", "Data sources included memory, the calendar and two half-finished coffees."],
+    ["Virhemarginaali on yksi ”korjaan vain tämän lauseen” -iltapäivä.", "Felmarginalen är en eftermiddag med ”jag fixar bara den här meningen”.", "The margin of error is one “I’ll just fix this sentence” afternoon."],
+  ],
   service: [
     ["Seuraava kokous päättää, tarvitaanko tästä kokous.", "Nästa möte avgör om frågan behöver ett möte.", "The next meeting will decide whether this needs a meeting."],
     ["Päätettiin palata asiaan. Asia ei ilahtunut.", "Vi beslöt att återkomma. Frågan blev inte glad.", "We agreed to revisit the matter. The matter was unimpressed."],
+  ],
+  serviceEstimate: [
+    ["Tarkkuus on plus miinus yksi ”tämä vie vain viisi minuuttia”.", "Noggrannheten är plus minus ett ”det tar bara fem minuter”.", "Accurate to plus or minus one “this will only take five minutes.”"],
+    ["Muisti pyysi siirtämään arvion seuraavaan kokoukseen.", "Minnet bad att få flytta uppskattningen till nästa möte.", "Memory asked to defer the estimate to the next meeting."],
   ],
   meetingStats: [
     ["Pöytäkirjaan kirjattiin, että pidetään tämä lyhyenä.", "Protokollet säger att vi håller det kort.", "The minutes record that we agreed to keep it brief."],
@@ -157,6 +181,11 @@ const jokes = {
     ["Siitä tuli artikkeli. Tai ainakin tiedosto nimeltä article.docx.", "Det blev en artikel. Eller åtminstone en fil som hette article.docx.", "It became a paper. Or at least a file called paper.docx."],
     ["’Pienet korjaukset’ muuttui artikkelin työnimeksi.", "”Små ändringar” blev artikelns arbetsnamn.", "“Minor revisions” became the paper’s working title."],
   ],
+  tech: [
+    ["Word siirsi kuvan sivulle 8. Se oli sivun 2 kuva.", "Word flyttade bilden till sidan 8. Den hörde till sidan 2.", "Word moved the figure to page 8. It belonged on page 2."],
+    ["Vahvista, että olet sinä. Sitten vahvista, että vahvistit.", "Bekräfta att det är du. Bekräfta sedan din bekräftelse.", "Verify that it’s you. Then verify that you verified."],
+    ["Jaettu tiedosto oli yhteisesti hukassa.", "Alla hjälptes åt att tappa bort den delade filen.", "The whole team worked together to lose the shared file."],
+  ],
   days: [
     ["Automaattivastaaja sai oman rauhoitetun tutkimusjakson.", "Autosvaret fick en egen ostörd forskningsperiod.", "The out-of-office reply got its own research leave."],
     ["Poissaoloviesti ehti julkaista ennen käsikirjoitusta.", "Frånvaromeddelandet hann publiceras före manuset.", "The out-of-office reply got published before the manuscript."],
@@ -172,13 +201,19 @@ const jokes = {
   songs: [["”Kuuluuko ääni?” sai vihdoin oman soittolistan.", "”Hörs jag?” fick äntligen en egen spellista.", "“Can everyone hear me?” finally got its own playlist."]],
 };
 
-function word(key, language) {
-  return copy[key][languages.indexOf(language)];
+function word(key, language, count) {
+  const translation = count === 1 ? singularCounts[key] ?? copy[key] : copy[key];
+  return translation[languages.indexOf(language)];
 }
 
 function setupCards(records, work, period, seed) {
   const counts = totalsFor(records);
-  const { coffeeTotal, emailHours, officeDays, proposalTotal, adminHours, pdfHours, meetingMinutes, prepMinutes } = workSummary(period, work);
+  const { coffeeTotal, emailHours, officeDays, proposalTotal, adminHours, pdfHours, meetingMinutes, prepMinutes, periodHours } = workSummary(period, work);
+  const { teachingHours, writingHours, prepHours, meetings } = periodHours;
+  const teachingEstimate = work.teachingHoursPerWeek != null;
+  const preparationEstimate = work.prepHoursPerWeek != null;
+  const writingEstimate = work.writingHoursPerWeek != null;
+  const meetingEstimate = work.meetingHoursPerWeek != null;
   const sortedPublications = records.filter(record => record.category === "publication")
     .sort((a, b) => Number(b.kind === "article" || /artikkeli|article/i.test(b.type ?? "")) -
       Number(a.kind === "article" || /artikkeli|article/i.test(a.type ?? "")));
@@ -204,18 +239,19 @@ function setupCards(records, work, period, seed) {
   addPicks("talksList", appearances);
   addStats("other", [["otherCount", counts.other || null]]);
   addStats("teaching", [
-    ["courses", work.courses], ["teachingHours", work.teachingHours, "h"],
+    ["courses", work.courses], ["teachingHours", teachingHours, "h", teachingEstimate],
     ["masters", work.masters], ["doctoral", work.doctoral],
   ]);
   addStats("backstage", [
-    ["writingHours", work.writingHours, "h"], ["prepHours", work.prepHours, "h"], ["prepAverage", prepMinutes, "min"],
+    ["writingHours", writingHours, "h", writingEstimate], ["prepHours", prepHours, "h", preparationEstimate],
+    ["prepAverage", prepMinutes, "min", teachingEstimate || preparationEstimate],
   ]);
   addStats("service", [
-    ["meetings", work.meetings, "h"], ["boardMeetings", work.boardMeetings],
+    ["meetings", meetings, "h", meetingEstimate], ["boardMeetings", work.boardMeetings],
     ["reviews", work.reviews], ["email", emailHours, "h"],
   ]);
   addStats("meetingStats", [
-    ["meetingCount", work.meetingCount], ["meetingAverage", meetingMinutes, "min"], ["emailMeetings", work.emailMeetings],
+    ["meetingCount", work.meetingCount], ["meetingAverage", meetingMinutes, "min", meetingEstimate], ["emailMeetings", work.emailMeetings],
   ]);
   addStats("admin", [
     ["adminTotal", adminHours, "h"], ["forms", work.forms], ["adminDay", work.adminMinutes, "min"],
@@ -238,6 +274,10 @@ function setupCards(records, work, period, seed) {
   addStats("ideas", [
     ["paperIdeas", work.paperIdeas], ["reviewSurprises", work.reviewSurprises],
   ]);
+  addStats("tech", [
+    ["wordFrustrations", work.wordFrustrations], ["oneDriveLosses", work.oneDriveLosses],
+    ["teamsMissing", work.teamsMissing], ["verifiedSignIns", work.verifiedSignIns],
+  ]);
   if (work.vacation || work.emailMinutes != null) {
     addStats("days", [
       ["officeDays", officeDays], ["leave", work.vacation ? work.weeks : null], ["emailDay", work.emailMinutes, "min"],
@@ -245,9 +285,9 @@ function setupCards(records, work, period, seed) {
   }
 
   const bases = [
-    ["meetsBasis", work.meetings], ["emailBasis", emailHours],
-    ["proposalsBasis", proposalTotal], ["teachingBasis", work.teachingHours],
-    ["prepBasis", work.prepHours], ["writingBasis", work.writingHours],
+    ["meetsBasis", meetings, meetingEstimate], ["emailBasis", emailHours],
+    ["proposalsBasis", proposalTotal], ["teachingBasis", teachingHours, teachingEstimate],
+    ["prepBasis", prepHours, preparationEstimate], ["writingBasis", writingHours, writingEstimate],
     ["adminBasis", adminHours], ["pdfBasis", pdfHours],
   ].filter(([, hours]) => hours > 0);
   if (bases.length) {
@@ -261,10 +301,10 @@ function setupCards(records, work, period, seed) {
     const variants = shuffle(comparisons, random);
     const basisOrder = [bases[0], ...shuffle(bases.slice(1), random)];
     for (const [index, [kind, rate, unit]] of variants.entries()) {
-      const [basis, hours] = basisOrder[index % basisOrder.length];
+      const [basis, hours, estimated] = basisOrder[index % basisOrder.length];
       cards.push({
         id: kind, heading: "comparison", style: "comparison", theme: kind, assumption: `${kind}Assumption`,
-        metrics: [[kind, hours * rate, unit], [basis, hours, "h"]],
+        metrics: [[kind, hours * rate, unit, estimated], [basis, hours, "h", estimated]],
       });
     }
   }
@@ -280,17 +320,23 @@ export function yearCards({ year, name, records, work, period, enabledLanguages,
   return raw.map((card, index) => {
     const language = order[index];
     const heading = word(card.heading, language);
+    const estimateJoke = card.metrics?.some(([, , , estimated]) => estimated) && chosenJokes[`${card.id}Estimate`];
+    const joke = estimateJoke || chosenJokes[card.id];
     return {
       id: card.id, label: card.style === "comparison" ? word(card.id, language) : heading,
       heading, theme: card.theme, style: card.style, language,
       byline: card.style === "cover" ? name : undefined,
       value: card.style === "cover" ? String(year) : undefined,
       entries: card.entries,
-      kicker: chosenJokes[card.id]?.[languages.indexOf(language)],
+      kicker: joke?.[languages.indexOf(language)],
       assumption: card.assumption && word(card.assumption, language),
-      rows: (card.metrics ?? []).map(([label, number, unit]) => {
-        const value = formatNumber(number, language);
-        return [unit ? `${value} ${unit}` : value, word(label, language)];
+      rows: (card.metrics ?? []).map(([label, number, unit, estimated]) => {
+        const digits = estimated && number >= 10 ? 0 : estimated && number >= 1 ? 1 : 2;
+        const smallEstimate = estimated && number > 0 && number < .01;
+        const rounded = formatNumber(smallEstimate ? .01 : number, language, digits);
+        const prefix = smallEstimate ? "< " : estimated && number > 0 ? "≈ " : "";
+        const value = unit ? `${prefix}${rounded} ${unit}` : `${prefix}${rounded}`;
+        return [value, word(label, language, number)];
       }),
     };
   });

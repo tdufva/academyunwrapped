@@ -1,12 +1,12 @@
-import { drawHero, drawStory } from "./art.mjs?v=4";
-import { formatDate, formatNumber, languages, t } from "./i18n.mjs?v=4";
-import { yearCards } from "./deck.mjs?v=4";
+import { drawHero, drawStory } from "./art.mjs?v=5";
+import { formatDate, formatNumber, languages, t } from "./i18n.mjs?v=5";
+import { yearCards } from "./deck.mjs?v=5";
 import {
   activeRecords, categories, dailyMinutesFields, decimalFields, helsinkiToday, hourFields, periodFor, totalsFor,
-  weekdaysBetween, workFields, workGroups, workSummary,
-} from "./model.mjs?v=4";
+  weeklyHourFields, workFields, workGroups, workSummary,
+} from "./model.mjs?v=5";
 import { fetchPublications, mergeResearch, parseAaltoFile, profileUrl, searchProfiles, tomi } from "./profiles.mjs?v=4";
-import { downloadVideo, recordCards, videoOptions } from "./video.mjs?v=4";
+import { downloadVideo, recordCards, videoOptions } from "./video.mjs?v=5";
 
 const $ = id => document.getElementById(id);
 const today = helsinkiToday();
@@ -302,13 +302,14 @@ function buildWorkFields() {
       const input = document.createElement("input");
       const fractional = decimalFields.includes(name);
       const dailyMinutes = dailyMinutesFields.includes(name);
+      const weeklyHours = Object.hasOwn(weeklyHourFields, name);
       input.name = name;
       input.type = "number";
       input.min = "0";
       input.max = dailyMinutes ? "1440" : "1000000";
       input.step = fractional ? "any" : "1";
       input.inputMode = fractional ? "decimal" : "numeric";
-      input.dataset.placeholder = dailyMinutes ? "unitMinutes" : hourFields.includes(name) ? "h" : name === "coffee" ? "unitCup" : "unitCount";
+      input.dataset.placeholder = dailyMinutes ? "unitMinutes" : weeklyHours ? "unitWeeklyHours" : hourFields.includes(name) ? "h" : name === "coffee" ? "unitCup" : "unitCount";
       label.append(caption, input);
       grid.append(label);
     }
@@ -320,14 +321,22 @@ function buildWorkFields() {
 function renderWork() {
   const dates = period();
   const { work } = yearData();
-  const { officeDays, emailHours, coffeeTotal, proposalTotal, adminHours, pdfHours, meetingMinutes, prepMinutes } = workSummary(dates, work);
+  const {
+    weekdays, officeDays, workWeeks, emailHours, coffeeTotal, proposalTotal, adminHours, pdfHours, meetingMinutes, prepMinutes,
+  } = workSummary(dates, work);
   $("work-period").textContent = `${formatDate(dates.start, language)}–${formatDate(dates.end, language)}`;
   $("vacation-weeks").hidden = !work.vacation;
   workForm.elements.weeks.disabled = !work.vacation;
   workForm.elements.weeks.required = Boolean(work.vacation);
-  workForm.elements.weeks.max = weekdaysBetween(dates.start, dates.end) / 5;
+  workForm.elements.weeks.max = weekdays / 5;
+  const previousTotals = Object.entries(weeklyHourFields).filter(([field, total]) => work[field] == null && work[total] != null);
+  $("legacy-hours-note").hidden = previousTotals.length === 0;
+  for (const [field, total] of previousTotals) {
+    workForm.elements[field].value = workWeeks > 0 ? Number((work[total] / workWeeks).toFixed(2)) : "";
+  }
   for (const [id, value, unit] of [
-    ["workdays", officeDays, ""], ["email-total", emailHours, " h"], ["proposal-total", proposalTotal, " h"], ["coffee-total", coffeeTotal, ""],
+    ["workdays", officeDays, ""], ["workweeks", workWeeks, ""], ["email-total", emailHours, " h"],
+    ["proposal-total", proposalTotal, " h"], ["coffee-total", coffeeTotal, ""],
   ]) {
     $(id).textContent = value == null ? "–" : `${formatNumber(value, language)}${unit}`;
   }
@@ -348,13 +357,16 @@ function populateWork() {
   renderWork();
 }
 
-function readWork() {
-  const work = { vacation: workForm.elements.vacation.value === "yes" };
-  for (const name of workFields) {
-    const input = workForm.elements[name];
-    if (input.value !== "" && input.validity.valid) work[name] = input.valueAsNumber;
+function readWork({ target: input }) {
+  const { work } = yearData();
+  if (input.name === "vacation") {
+    work.vacation = workForm.elements.vacation.value === "yes";
+  } else {
+    if (!workFields.includes(input.name) || !input.validity.valid) return;
+    if (Object.hasOwn(weeklyHourFields, input.name)) delete work[weeklyHourFields[input.name]];
+    if (input.value === "") delete work[input.name];
+    else work[input.name] = input.valueAsNumber;
   }
-  yearData().work = work;
   persist();
   renderWork();
 }
@@ -429,7 +441,8 @@ function renderStory() {
   cardIndex = Math.min(cardIndex, cards.length - 1);
   const types = videoOptions();
   const notes = [];
-  if (!workFields.some(key => key !== "weeks" && work[key] != null)) notes.push(text("noWork"));
+  const workKeys = [...workFields, ...Object.values(weeklyHourFields)];
+  if (!workKeys.some(key => key !== "weeks" && work[key] != null)) notes.push(text("noWork"));
   if (!types.length) notes.push(text("unsupported"));
   else if (!types.some(type => type.startsWith("video/mp4"))) notes.push(text("webm"));
   $("story-note").textContent = notes.join(" ");

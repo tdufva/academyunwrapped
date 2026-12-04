@@ -16,7 +16,7 @@ Kun hakemistoa päivitetään, lataa sivukartasta englanninkieliset `persons.xml
 
 ## Työajan arviot, kielet ja video
 
-Kuluvalle vuodelle lasketaan ma–pe-päivät vuoden alusta tähän päivään Suomen ajassa. Lomaviikko vähentää viisi työpäivää. Sähköposti-, kahvi-, hallinto- ja PDF-jahtiarviot perustuvat jäljellä oleviin työpäiviin. Rahoitushakemusten kokonaisaika on lähetettyjen hakemusten määrä kerrottuna ajalla per hakemus. Kokouksen keskipituus ja opetustuntikohtainen valmisteluaika lasketaan, kun molemmat luvut on annettu ja jakaja on positiivinen.
+Kuluvalle vuodelle lasketaan ma–pe-päivät vuoden alusta tähän päivään Suomen ajassa. Lomaviikko vähentää viisi työpäivää. Opetus-, valmistelu-, kirjoitus- ja kokoustunnit annetaan tavallista työviikkoa kohti. Katsausjakson arvio saadaan kertomalla viikkotunnit lomien jälkeisillä viisipäiväisillä työviikoilla. Aiemmin tallennettu kokonaistuntimäärä pysyy korteissa, kunnes vastaavaa viikkotuntikenttää muokataan. Sähköposti-, kahvi-, hallinto- ja PDF-jahtiarviot perustuvat jäljellä oleviin työpäiviin. Rahoitushakemusten kokonaisaika on lähetettyjen hakemusten määrä kerrottuna ajalla per hakemus. Kokouksen keskipituus ja opetustuntikohtainen valmisteluaika lasketaan, kun molemmat luvut on annettu ja jakaja on positiivinen.
 
 Voit valita sivuston kieleksi suomen, ruotsin tai englannin. Kortit voivat seurata sivuston kieltä, käyttää omaa kieltään tai vaihdella valittuja kieliä. Uusi arvonta vaihtaa vitsejä, tuntivertailuja sekä kielijärjestystä sekoitetussa pakassa. Jokainen tuntivertailu näyttää oman laskuoletuksensa.
 
