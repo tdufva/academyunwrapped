@@ -1,5 +1,5 @@
 import { drawHero, drawStory } from "./art.mjs?v=6";
-import { formatDate, formatNumber, languages, t } from "./i18n.mjs?v=8";
+import { formatDate, formatNumber, languages, t } from "./i18n.mjs?v=9";
 import { yearCards } from "./deck.mjs?v=6";
 import {
   activeRecords, categories, dailyMinutesFields, decimalFields, helsinkiToday, hourFields, periodFor, totalsFor,
@@ -8,7 +8,7 @@ import {
 import {
   fetchOrcidWorks, fetchPublications, mergeResearch, parseAaltoFile, profileQuery, profileUrl, searchProfiles, tomi,
 } from "./profiles.mjs?v=8";
-import { canShareMp4, downloadVideo, recordCards, videoOptions } from "./video.mjs?v=6";
+import { canShareMedia, downloadMedia, recordCards, renderInstagramStory, videoOptions } from "./video.mjs?v=9";
 
 const $ = id => document.getElementById(id);
 const today = helsinkiToday();
@@ -20,6 +20,7 @@ const noMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
 const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
 const timeRanges = new Map();
+const exportPanels = ["instagram", "video"];
 const storeKey = "academyunwrapped-v2";
 const text = (key, values) => t(language, key, values);
 
@@ -61,9 +62,9 @@ let storyFrame = 0;
 let cardIndex = 0;
 let cards = [];
 let exportJob = null;
-let exportedVideo = null;
-let sharingVideo = false;
-let exportStatus = null;
+let sharingMedia = false;
+const exportedFiles = {};
+const exportStatuses = {};
 
 function profileData() {
   const key = profile?.key ?? "guest";
@@ -111,7 +112,6 @@ function renderTranslations() {
   renderWork();
   renderImportStatus();
   if (activeStep === 2) renderStory();
-  renderExportStatus();
 }
 
 function setSearchStatus(state) {
@@ -591,7 +591,7 @@ function selectCard(index) {
   Array.from($("card-picker").children).forEach((button, position) => {
     button.setAttribute("aria-pressed", String(position === index));
   });
-  renderVideoControls();
+  renderExportControls();
   cancelAnimationFrame(storyFrame);
   const started = performance.now();
   function paint(now) {
@@ -601,115 +601,138 @@ function selectCard(index) {
   paint(started);
 }
 
-function videoSelection() {
+function mediaSelection(panel) {
   if (!cards.length) return null;
-  const all = $("video-scope").value === "all";
+  const all = panel === "video" && $("video-scope").value === "all";
   const selection = all ? cards.map((card, index) => ({ card, index })) : [{ card: cards[cardIndex], index: cardIndex }];
   const content = { year, length: cards.length, selection };
-  const label = all ? "recap" : selection[0].card.id;
+  const label = panel === "instagram" ? `story-${String(cardIndex + 1).padStart(2, "0")}-${selection[0].card.id}`
+    : all ? "recap" : selection[0].card.id;
   return { ...content, key: JSON.stringify(content), name: `academyunwrapped-${year}-${label}` };
 }
 
-function currentVideo(target) {
-  return target && exportedVideo?.key === target.key ? exportedVideo.file : null;
+function currentMedia(panel, target) {
+  const prepared = exportedFiles[panel];
+  return target && prepared?.key === target.key ? prepared.file : null;
 }
 
-function renderExportStatus(target = videoSelection()) {
-  const visible = exportStatus && (exportJob || exportStatus.key === target?.key);
-  $("export-status").textContent = visible ? text(exportStatus.label) : "";
+function renderExportStatus(panel, target) {
+  const status = exportStatuses[panel];
+  const visible = status && (exportJob?.panel === panel || status.key === target?.key);
+  $(`${panel}-status`).textContent = visible ? text(status.label) : "";
 }
 
-function setExportStatus(label, target) {
-  exportStatus = { label, key: target.key };
-  renderExportStatus();
+function setExportStatus(panel, label, target) {
+  exportStatuses[panel] = { label, key: target.key };
+  renderExportStatus(panel, mediaSelection(panel));
 }
 
-function renderVideoControls() {
+function canShareExport(panel, file) {
+  return (panel === "instagram" || file.type === "video/mp4") && canShareMedia(file);
+}
+
+function renderExportControls() {
   const types = videoOptions();
-  const target = videoSelection();
-  const file = currentVideo(target);
-  const busy = Boolean(exportJob) || sharingVideo;
+  const busy = Boolean(exportJob) || sharingMedia;
   const mp4Supported = types.some(type => type.startsWith("video/mp4"));
-  const showShare = mp4Supported && canShareMp4();
-  const shareReady = Boolean(file && canShareMp4(file));
-  const shareButton = $("share-video");
-  const downloadButton = $("download-video");
-  shareButton.hidden = !showShare;
-  shareButton.disabled = busy || Boolean(file && !shareReady);
-  shareButton.textContent = text(shareReady ? "openShare" : "prepareShare");
-  downloadButton.disabled = busy || !types.length;
-  downloadButton.classList.toggle("button-primary", !showShare);
-  downloadButton.classList.toggle("button-secondary", showShare);
+  const mp4Shareable = mp4Supported && canShareMedia("video/mp4");
+  for (const panel of exportPanels) {
+    const instagram = panel === "instagram";
+    const target = mediaSelection(panel);
+    const file = currentMedia(panel, target);
+    const image = instagram && (file ? file.type === "image/png" : !mp4Supported);
+    const showShare = file ? canShareExport(panel, file) : image ? canShareMedia("image/png") : mp4Shareable;
+    const shareButton = $(`${panel}-share`);
+    const downloadButton = $(`${panel}-download`);
+    shareButton.hidden = !showShare;
+    shareButton.disabled = busy || !target;
+    shareButton.textContent = text(file ? "openShare" : instagram ? "instagramPrepare" : "prepareShare");
+    downloadButton.disabled = busy || !target || !instagram && !types.length;
+    downloadButton.classList.toggle("button-primary", !showShare);
+    downloadButton.classList.toggle("button-secondary", showShare);
+    $(`${panel}-hint`).textContent = instagram
+      ? [image ? text("instagramImage") : "", text(showShare ? "instagramShareHint" : "instagramDownloadHint")].filter(Boolean).join(" ")
+      : mp4Supported ? text(showShare ? "shareHint" : file?.type === "video/webm" ? "shareWebM" : "shareDownloadHint") : "";
+    renderExportStatus(panel, target);
+  }
   $("video-scope").disabled = busy || !types.length;
-  const fallback = file?.type === "video/webm" ? "shareWebM" : "shareDownloadHint";
-  $("share-hint").textContent = mp4Supported ? text(showShare && (!file || shareReady) ? "shareHint" : fallback) : "";
-  renderExportStatus(target);
 }
 
-function downloadPreparedVideo(file, target) {
-  downloadVideo(file, file.name);
-  setExportStatus(file.type === "video/mp4" ? "savedMP4" : "savedWebM", target);
+function downloadPreparedMedia(panel, file, target) {
+  downloadMedia(file, file.name);
+  const label = file.type === "image/png" ? "instagramSavedImage" : file.type === "video/mp4" ? "savedMP4" : "savedWebM";
+  setExportStatus(panel, label, target);
 }
 
-async function startExport(intent, target) {
-  if (exportJob || sharingVideo || !target) return;
+function shareReadyStatus(file) {
+  return file.type === "image/png" ? "instagramReadyImage" : "shareReady";
+}
+
+async function startExport(panel, intent, target) {
+  if (exportJob || sharingMedia || !target) return;
   const controller = new AbortController();
-  exportJob = controller;
-  const progress = $("export-progress");
+  exportJob = { panel, controller };
+  const instagram = panel === "instagram";
+  const progress = $(`${panel}-progress`);
+  const cancel = $(`${panel}-cancel`);
   progress.hidden = false;
   progress.value = 0;
-  setExportStatus("exporting", target);
-  $("cancel-export").hidden = false;
-  renderVideoControls();
+  setExportStatus(panel, instagram ? "instagramPreparing" : "exporting", target);
+  cancel.hidden = false;
+  renderExportControls();
   cancelAnimationFrame(storyFrame);
   try {
-    const { blob, extension } = await recordCards({
+    const render = instagram ? renderInstagramStory : recordCards;
+    const { blob, extension } = await render({
       selection: target.selection, year: target.year, length: target.length, signal: controller.signal,
       progress: value => { progress.value = value; },
     });
-    const file = new File([blob], `${target.name}.${extension}`, { type: `video/${extension}` });
-    exportedVideo = { key: target.key, file };
-    if (intent === "download") downloadPreparedVideo(file, target);
-    else setExportStatus(extension === "webm" ? "shareWebM" : canShareMp4(file) ? "shareReady" : "shareUnavailable", target);
+    controller.signal.throwIfAborted();
+    const file = new File([blob], `${target.name}.${extension}`, { type: blob.type.split(";")[0] });
+    exportedFiles[panel] = { key: target.key, file };
+    if (intent === "download") downloadPreparedMedia(panel, file, target);
+    else setExportStatus(panel, canShareExport(panel, file) ? shareReadyStatus(file) : extension === "webm" ? "shareWebM" : "shareUnavailable", target);
   } catch (error) {
-    setExportStatus(controller.signal.aborted ? "exportCancel" : error.message === "exportHidden" ? "exportHidden" : "exportError", target);
+    const failure = instagram ? "instagramExportError" : "exportError";
+    setExportStatus(panel, controller.signal.aborted ? "exportCancel" : error.message === "exportHidden" ? "exportHidden" : failure, target);
   } finally {
     exportJob = null;
     progress.hidden = true;
-    $("cancel-export").hidden = true;
+    cancel.hidden = true;
     if (activeStep === 2) renderStory();
   }
 }
 
-function downloadSelection() {
-  const target = videoSelection();
-  const file = currentVideo(target);
-  if (file) downloadPreparedVideo(file, target);
-  else startExport("download", target);
+function downloadSelection(panel) {
+  if (exportJob || sharingMedia) return;
+  const target = mediaSelection(panel);
+  const file = currentMedia(panel, target);
+  if (file) downloadPreparedMedia(panel, file, target);
+  else startExport(panel, "download", target);
 }
 
-async function shareSelection() {
-  if (exportJob || sharingVideo) return;
-  const target = videoSelection();
-  const file = currentVideo(target);
+async function shareSelection(panel) {
+  if (exportJob || sharingMedia) return;
+  const target = mediaSelection(panel);
+  const file = currentMedia(panel, target);
   if (!file) {
-    startExport("share", target);
+    startExport(panel, "share", target);
     return;
   }
-  if (!canShareMp4(file)) {
-    setExportStatus("shareUnavailable", target);
+  if (!canShareExport(panel, file)) {
+    setExportStatus(panel, "shareUnavailable", target);
     return;
   }
-  sharingVideo = true;
-  renderVideoControls();
+  sharingMedia = true;
+  renderExportControls();
   try {
     await navigator.share({ files: [file] });
-    setExportStatus("shareOpened", target);
+    setExportStatus(panel, "shareOpened", target);
   } catch (error) {
-    setExportStatus(error.name === "AbortError" ? "shareReady" : "shareUnavailable", target);
+    setExportStatus(panel, error.name === "AbortError" ? shareReadyStatus(file) : "shareUnavailable", target);
   } finally {
-    sharingVideo = false;
-    renderVideoControls();
+    sharingMedia = false;
+    renderExportControls();
   }
 }
 
@@ -778,10 +801,12 @@ $("shuffle").addEventListener("click", () => {
 $("mobile-card-select").addEventListener("change", event => selectCard(Number(event.target.value)));
 $("previous-card").addEventListener("click", () => selectCard(cardIndex - 1));
 $("next-card").addEventListener("click", () => selectCard(cardIndex + 1));
-$("video-scope").addEventListener("change", renderVideoControls);
-$("download-video").addEventListener("click", downloadSelection);
-$("share-video").addEventListener("click", shareSelection);
-$("cancel-export").addEventListener("click", () => exportJob?.abort());
+$("video-scope").addEventListener("change", renderExportControls);
+for (const panel of exportPanels) {
+  $(`${panel}-download`).addEventListener("click", () => downloadSelection(panel));
+  $(`${panel}-share`).addEventListener("click", () => shareSelection(panel));
+  $(`${panel}-cancel`).addEventListener("click", () => exportJob?.controller.abort());
+}
 
 const hero = $("hero-art");
 drawHero(hero, 0);

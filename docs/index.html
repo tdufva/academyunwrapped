@@ -7,7 +7,7 @@
   <meta name="description" content="Kokoa akateeminen vuotesi animoiduiksi tarinakorteiksi.">
   <title>Academy Unwrapped</title>
   <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./assets/style.css?v=8">
+  <link rel="stylesheet" href="./assets/style.css?v=9">
 </head>
 <body>
   <header class="site-header">
@@ -151,6 +151,17 @@
                   <span id="card-position" aria-live="polite"></span>
                   <button class="button button-secondary" id="next-card" type="button" data-text="next"></button>
                 </div>
+                <section class="instagram-controls" aria-labelledby="instagram-title">
+                  <h4 id="instagram-title" data-text="instagramTitle"></h4>
+                  <div class="export-actions">
+                    <button class="button button-primary" id="instagram-share" type="button" hidden></button>
+                    <button class="button button-secondary" id="instagram-download" type="button" data-text="instagramDownload"></button>
+                    <button class="button button-secondary" id="instagram-cancel" type="button" data-text="cancel" hidden></button>
+                  </div>
+                  <p class="form-hint" id="instagram-hint"></p>
+                  <progress class="export-progress" id="instagram-progress" max="100" value="0" hidden data-aria="progress"></progress>
+                  <p class="form-hint export-status" id="instagram-status" role="status"></p>
+                </section>
               </div>
               <div class="story-actions">
                 <div class="story-language">
@@ -180,13 +191,13 @@
                     </select>
                   </label>
                   <div class="export-actions">
-                    <button class="button button-primary" id="share-video" type="button" data-text="prepareShare" hidden></button>
-                    <button class="button button-secondary" id="download-video" type="button" data-text="downloadVideo"></button>
-                    <button class="button button-secondary" id="cancel-export" type="button" data-text="cancel" hidden></button>
+                    <button class="button button-primary" id="video-share" type="button" data-text="prepareShare" hidden></button>
+                    <button class="button button-secondary" id="video-download" type="button" data-text="downloadVideo"></button>
+                    <button class="button button-secondary" id="video-cancel" type="button" data-text="cancel" hidden></button>
                   </div>
-                  <p class="form-hint" id="share-hint"></p>
-                  <progress id="export-progress" max="100" value="0" hidden data-aria="progress"></progress>
-                  <p class="form-hint" id="export-status" role="status"></p>
+                  <p class="form-hint" id="video-hint"></p>
+                  <progress class="export-progress" id="video-progress" max="100" value="0" hidden data-aria="progress"></progress>
+                  <p class="form-hint export-status" id="video-status" role="status"></p>
                 </div>
                 <p class="form-hint" data-text="local"></p>
               </div>
@@ -202,6 +213,6 @@
     <a class="text-link" href="https://research.aalto.fi/en/" target="_blank" rel="noopener noreferrer" data-text="portal"></a>
   </footer>
 
-  <script type="module" src="./assets/app.mjs?v=8"></script>
+  <script type="module" src="./assets/app.mjs?v=9"></script>
 </body>
 </html>

@@ -8,18 +8,42 @@ export function videoOptions() {
   return [...mp4Types, ...webmTypes].filter(type => MediaRecorder.isTypeSupported(type));
 }
 
-export function canShareMp4(file) {
+export function canShareMedia(media) {
   if (typeof navigator.share !== "function" || typeof navigator.canShare !== "function") return false;
-  const media = file ?? new File([], "academyunwrapped.mp4", { type: "video/mp4" });
-  return media.type === "video/mp4" && navigator.canShare({ files: [media] });
+  const file = typeof media === "string" ? new File([], `academyunwrapped.${media.split("/")[1]}`, { type: media }) : media;
+  return navigator.canShare({ files: [file] });
 }
 
-export async function recordCards({ selection, year, length, signal, progress }) {
-  const options = videoOptions();
-  if (!options.length) throw new Error("Tämä selain ei tue videovientiä.");
+function createStoryCanvas() {
   const canvas = document.createElement("canvas");
   canvas.width = 1080;
   canvas.height = 1920;
+  return canvas;
+}
+
+export async function renderInstagramStory(options) {
+  const { selection: [selected], year, length, signal } = options;
+  if (videoOptions().some(type => type.startsWith("video/mp4"))) {
+    try {
+      return await recordCards({ ...options, mp4Only: true });
+    } catch (error) {
+      if (signal.aborted || error.message === "exportHidden") throw error;
+    }
+  }
+  signal.throwIfAborted();
+  const canvas = createStoryCanvas();
+  drawStory(canvas, selected.card, 1500, { index: selected.index, length, year });
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+  signal.throwIfAborted();
+  if (!blob?.size) throw new Error("PNG export failed");
+  return { blob, extension: "png" };
+}
+
+export async function recordCards({ selection, year, length, signal, progress, mp4Only = false }) {
+  const options = videoOptions().filter(type => !mp4Only || type.startsWith("video/mp4"));
+  if (!options.length) throw new Error("Tämä selain ei tue videovientiä.");
+  signal.throwIfAborted();
+  const canvas = createStoryCanvas();
   const stream = canvas.captureStream(30);
   let frame;
   let recorder;
@@ -85,14 +109,16 @@ export async function recordCards({ selection, year, length, signal, progress })
       paint(started);
     });
     if (!result.size) throw new Error("Selain loi tyhjän videotiedoston. Kokeile vientiä uudelleen.");
-    return { blob: result, extension: result.type.startsWith("video/mp4") ? "mp4" : "webm" };
+    const extension = result.type.startsWith("video/mp4") ? "mp4" : "webm";
+    if (mp4Only && extension !== "mp4") throw new Error("MP4 export failed");
+    return { blob: result, extension };
   } finally {
     cancelAnimationFrame(frame);
     for (const track of stream.getTracks()) track.stop();
   }
 }
 
-export function downloadVideo(blob, filename) {
+export function downloadMedia(blob, filename) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;

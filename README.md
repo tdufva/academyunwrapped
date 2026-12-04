@@ -22,4 +22,6 @@ Kuluvalle vuodelle lasketaan ma–pe-päivät vuoden alusta tähän päivään S
 
 Voit valita sivuston kieleksi suomen, ruotsin tai englannin. Kortit voivat seurata sivuston kieltä, käyttää omaa kieltään tai vaihdella valittuja kieliä. Uusi arvonta vaihtaa vitsejä, tuntivertailuja sekä kielijärjestystä sekoitetussa pakassa. Jokainen tuntivertailu näyttää oman laskuoletuksensa.
 
-Kortit voi viedä yksitellen tai yhdessä 1080 × 1920 -videona. Sovellus käyttää MP4-vientiä, kun selain tarjoaa MP4-tallennuksen, ja muuten WebM-vientiä. Sivu on pidettävä näkyvissä tallennuksen ajan. Tiedostojen jakoa tukevassa selaimessa voi valmistella MP4:n ja avata puhelimen jakovalikon erillisellä napautuksella. Jos Instagram näkyy valikossa, videon voi antaa sovellukselle siitä. Ladatun MP4:n voi myös lisätä Instagram-sovelluksessa.
+Jokaisella kortilla on esikatselun alla oma Instagram-tarinan vienti. Se tekee näkyvästä kortista 1080 × 1920 -pystytiedoston, ensisijaisesti animoituna MP4-videona. Jos MP4-tallennusta ei voi käyttää, kortin saa samankokoisena PNG-kuvana. Jakamista tukevassa selaimessa tiedosto valmistellaan ensin ja puhelimen jakovalikko avataan toisella napautuksella. Jos valikossa näkyy Instagramin tarinajako, kortin voi avata sieltä. Ladatun kortin voi myös lisätä puhelimen galleriasta Instagramin Tarina-näkymässä.
+
+Tavallisella videoviennillä voi tallentaa valitun kortin tai koko katsauksen 1080 × 1920 -videona. Sovellus käyttää MP4-muotoa, kun selain tarjoaa MP4-tallennuksen, ja muuten WebM-muotoa. Sivu on pidettävä näkyvissä videotallennuksen ajan.
