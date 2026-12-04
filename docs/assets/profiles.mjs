@@ -186,11 +186,19 @@ export function parseAaltoFile(html, profile) {
 export function mergeResearch(...groups) {
   const ids = new Set();
   const titles = new Set();
+  const links = new Set();
   return groups.flat().filter(record => {
     const titleKey = `${record.date.slice(0, 4)}|${record.category}|${normalized(record.title)}`;
-    if (ids.has(record.id) || titles.has(titleKey)) return false;
+    let link;
+    if (record.url) {
+      const url = new URL(record.url);
+      const path = url.hostname === "research.aalto.fi" ? url.pathname.replace(/^\/(fi|en)\//, "/") : url.pathname;
+      link = `${url.origin}${path.replace(/\/$/, "")}`;
+    }
+    if (ids.has(record.id) || titles.has(titleKey) || (link && links.has(link))) return false;
     ids.add(record.id);
     titles.add(titleKey);
+    if (link) links.add(link);
     return true;
   });
 }

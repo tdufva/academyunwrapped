@@ -257,3 +257,6 @@ input:is([type="radio"], [type="checkbox"]) { accent-color: var(--lime); width: 
   .search-form button { justify-self: start; }
   .steps .step span { display: inline-block; margin: 0 .11rem 0 0; }
 }
+@media (max-width: 470px) {
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

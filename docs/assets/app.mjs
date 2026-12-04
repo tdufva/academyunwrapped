@@ -5,7 +5,7 @@ import {
   activeRecords, categories, decimalFields, helsinkiToday, periodFor, totalsFor,
   weekdaysBetween, workFields, workGroups, workSummary,
 } from "./model.mjs?v=2";
-import { fetchPublications, mergeResearch, parseAaltoFile, profileUrl, searchProfiles, tomi } from "./profiles.mjs";
+import { fetchPublications, mergeResearch, parseAaltoFile, profileUrl, searchProfiles, tomi } from "./profiles.mjs?v=3";
 import { downloadVideo, recordCards, videoOptions } from "./video.mjs?v=2";
 
 const $ = id => document.getElementById(id);
@@ -382,9 +382,11 @@ async function importFiles(event) {
   if (activeProfile !== profile) return;
   if (collected.length) {
     const data = profileData();
-    const before = data.imports.length;
-    data.imports = mergeResearch(data.imports, collected);
-    importStatus = { key: "importDone", values: { count: data.imports.length - before } };
+    const reference = activeProfile.key === tomi.key ? snapshot?.records ?? [] : [];
+    const before = mergeResearch(reference, data.imports).length;
+    const merged = mergeResearch(reference, data.imports, collected);
+    data.imports = merged.filter(record => !reference.includes(record));
+    importStatus = { key: "importDone", values: { count: merged.length - before } };
     $("record-details").open = true;
     persist();
     researchPanel();
