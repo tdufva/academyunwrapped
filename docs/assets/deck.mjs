@@ -1,4 +1,4 @@
-import { formatNumber, languages, t } from "./i18n.mjs?v=15";
+import { formatNumber, languages, t } from "./i18n.mjs?v=16";
 import { humorAnswer, humorGroups } from "./humor.mjs?v=15";
 import { dealLanguages, seededRandom, shuffle, totalsFor, workLevel, workSummary } from "./model.mjs?v=10";
 

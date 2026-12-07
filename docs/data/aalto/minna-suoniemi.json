@@ -1,0 +1,55 @@
+{
+  "profile": "https://research.aalto.fi/en/persons/minna-suoniemi/",
+  "years": {
+    "2026": {
+      "checked": "2026-12-07"
+    }
+  },
+  "records": [
+    {
+      "id": "aalto:publications:loitsuja-conjuros",
+      "date": "2026-09-10",
+      "category": "art",
+      "type": "Exhibition · Art in coproduction",
+      "source": "Aalto",
+      "title": "Loitsuja – Conjuros",
+      "url": "https://research.aalto.fi/en/publications/loitsuja-conjuros/"
+    },
+    {
+      "id": "aalto:activities:reenvisioning-the-role-of-the-teacher-artist-pedagogy-as-relation-2",
+      "date": "2026-08-29",
+      "category": "conference",
+      "type": "Conference presentation",
+      "source": "Aalto",
+      "title": "Reenvisioning the role of the teacher: artist pedagogy as relational practice",
+      "url": "https://research.aalto.fi/en/activities/reenvisioning-the-role-of-the-teacher-artist-pedagogy-as-relation-2/"
+    },
+    {
+      "id": "aalto:publications:finnish-video-art-summer-exhibition",
+      "date": "2026-08-13",
+      "category": "art",
+      "type": "Exhibition · Art in coproduction",
+      "source": "Aalto",
+      "title": "Finnish Video Art Summer Exhibition",
+      "url": "https://research.aalto.fi/en/publications/finnish-video-art-summer-exhibition/"
+    },
+    {
+      "id": "aalto:activities:reenvisioning-the-role-of-the-teacher-artist-pedagogy-as-relation",
+      "date": "2026-05-14",
+      "category": "conference",
+      "type": "Organization of a workshop, panel, session, tutorial or event",
+      "source": "Aalto",
+      "title": "Reenvisioning the role of the teacher: artist pedagogy as relational practice",
+      "url": "https://research.aalto.fi/en/activities/reenvisioning-the-role-of-the-teacher-artist-pedagogy-as-relation/"
+    },
+    {
+      "id": "aalto:publications:thy-father",
+      "date": "2026-03-06",
+      "category": "art",
+      "type": "Exhibition · Solo art production",
+      "source": "Aalto",
+      "title": "Thy Father",
+      "url": "https://research.aalto.fi/en/publications/thy-father/"
+    }
+  ]
+}

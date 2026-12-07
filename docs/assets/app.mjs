@@ -1,13 +1,13 @@
 import { drawHero, drawStory } from "./art.mjs?v=12";
-import { formatDate, formatNumber, languages, t } from "./i18n.mjs?v=15";
-import { yearCards } from "./deck.mjs?v=15";
+import { formatDate, formatNumber, languages, t } from "./i18n.mjs?v=16";
+import { yearCards } from "./deck.mjs?v=16";
 import { humorAnswer, humorChoices, humorGroups, humorQuestions } from "./humor.mjs?v=15";
 import {
   activeRecords, categories, helsinkiToday, periodFor, totalsFor, workLevel, workScales,
 } from "./model.mjs?v=10";
 import {
-  fetchOrcidWorks, fetchPublications, mergeResearch, parseAaltoFile, profileQuery, profileUrl, searchProfiles, tomi,
-} from "./profiles.mjs?v=8";
+  fetchAaltoSnapshot, fetchOrcidWorks, fetchPublications, mergeResearch, parseAaltoFile, profileQuery, profileUrl, searchProfiles, tomi,
+} from "./profiles.mjs?v=16";
 import { canShareMedia, downloadMedia, recordCards, renderInstagramStory, videoOptions } from "./video.mjs?v=12";
 
 const $ = id => document.getElementById(id);
@@ -206,18 +206,34 @@ async function refreshSource() {
   const controller = new AbortController();
   sourceController = controller;
   const activeProfile = profile;
-  const checked = activeProfile?.key === tomi.key ? snapshot?.years?.[year] : null;
-  const hasPublications = Boolean(activeProfile?.author || activeProfile?.orcid);
-  if (checked) {
-    source = { mode: "sourceSnapshot", date: checked.checked, records: snapshot.records };
-  } else {
-    source = { mode: hasPublications ? "loading" : "sourceLocal", records: [] };
-  }
+  const hasSources = Boolean(activeProfile?.slug || activeProfile?.author || activeProfile?.orcid);
+  snapshot = null;
+  source = { mode: hasSources ? "loading" : "sourceLocal", records: [] };
   researchPanel();
   if (activeStep === 2) renderStory();
-  if (checked || !hasPublications) return;
+  if (!hasSources) return;
 
   const dates = period();
+  let aaltoFailed = false;
+  if (activeProfile.slug) {
+    try {
+      const cached = await fetchAaltoSnapshot(activeProfile.slug, controller.signal);
+      if (controller.signal.aborted) return;
+      snapshot = cached;
+    } catch {
+      if (controller.signal.aborted) return;
+      aaltoFailed = true;
+    }
+  }
+  const checked = snapshot?.years?.[dates.start.slice(0, 4)];
+  const aaltoRecords = checked ? activeRecords(snapshot.records, dates) : [];
+  if (checked?.complete) {
+    source = { mode: "sourceSnapshot", date: checked.checked, records: aaltoRecords };
+    researchPanel();
+    if (activeStep === 2) renderStory();
+    return;
+  }
+
   const requests = [];
   if (activeProfile.author) requests.push(["OpenAlex", fetchPublications(activeProfile.author, dates, controller.signal)]);
   if (activeProfile.orcid) requests.push(["ORCID", fetchOrcidWorks(activeProfile.orcid, dates, controller.signal)]);
@@ -225,11 +241,15 @@ async function refreshSource() {
   if (controller.signal.aborted) return;
   const loaded = results.flatMap(result => result.status === "fulfilled" ? [result.value] : []);
   const providers = requests.filter((_, index) => results[index].status === "fulfilled").map(([name]) => name);
+  if (checked) providers.unshift("Aalto");
+  const failed = aaltoFailed || loaded.length < requests.length;
   source = {
-    mode: loaded.length ? "sourceLoaded" : "sourceUnavailable",
-    records: mergeResearch(...loaded.map(data => data.records)),
+    mode: providers.length ? "sourceLoaded" : failed ? "sourceUnavailable" : "sourceAaltoLocal",
+    date: checked?.checked,
+    aaltoImport: Boolean(activeProfile.slug && !checked && (providers.length || failed)),
+    records: mergeResearch(aaltoRecords, ...loaded.map(data => data.records)),
     providers,
-    partial: loaded.length > 0 && loaded.length < requests.length,
+    partial: Boolean(providers.length && failed),
     limited: loaded.some(data => data.limited),
   };
   researchPanel();
@@ -241,10 +261,13 @@ function researchPanel() {
   const found = researchRecords();
   const totals = totalsFor(selectedRecords());
   $("source-name").textContent = profile?.name ?? "";
+  const aalto = profile?.slug && profileUrl(profile.slug);
   for (const [id, url] of [
-    ["source-aalto", profile?.slug && profileUrl(profile.slug)],
+    ["source-aalto", aalto],
     ["source-orcid", profile?.orcid && `https://orcid.org/${profile.orcid}`],
     ["source-openalex", profile?.author && `https://openalex.org/authors/${profile.author}`],
+    ["import-aalto-publications", aalto && `${aalto}publications/?publicationYear=${year}`],
+    ["import-aalto-activities", aalto && `${aalto}activities/?year=${year}`],
   ]) {
     const link = $(id);
     link.hidden = !url;
@@ -257,6 +280,9 @@ function researchPanel() {
     const providers = new Intl.ListFormat(language).format(source?.providers ?? []);
     $("source-note").textContent = [
       text(source?.mode ?? "sourceLocal", { providers }),
+      source?.date && text("sourceAaltoChecked", { date: formatDate(source.date, language) }),
+      source?.mode === "sourceLoaded" && !source.records.length && text("sourceEmpty"),
+      source?.aaltoImport && text("sourceAaltoImport"),
       source?.partial && text("sourcePartial"),
       source?.limited && text("sourceLimited"),
     ].filter(Boolean).join(" ");
@@ -266,7 +292,8 @@ function researchPanel() {
     const tile = document.createElement("div");
     tile.className = "metric";
     const number = document.createElement("strong");
-    const verified = source?.mode === "sourceSnapshot" || category === "publication" && source?.mode === "sourceLoaded"
+    const verified = source?.mode === "sourceSnapshot"
+      || category === "publication" && source?.providers?.some(provider => provider === "OpenAlex" || provider === "ORCID")
       || [...found, ...additions].some(record => record.category === category);
     number.textContent = verified ? formatNumber(totals[category], language) : "–";
     const caption = document.createElement("span");
@@ -517,7 +544,7 @@ async function importFiles(event) {
   if (activeProfile !== profile) return;
   if (collected.length) {
     const data = profileData();
-    const reference = activeProfile.key === tomi.key ? snapshot?.records ?? [] : [];
+    const reference = snapshot?.records ?? [];
     const before = mergeResearch(reference, data.imports).length;
     const merged = mergeResearch(reference, data.imports, collected);
     data.imports = merged.filter(record => !reference.includes(record));
@@ -838,10 +865,4 @@ noMotion.addEventListener("change", () => {
 });
 
 renderTranslations();
-const snapshotRequest = fetch(new URL("../data/aalto.json", import.meta.url)).then(response => response.ok ? response.json() : null);
-try {
-  snapshot = await snapshotRequest;
-} catch {
-  // Name lookup and OpenAlex can still be used with an unavailable snapshot.
-}
-if (!source || profile?.key === tomi.key) refreshSource();
+refreshSource();

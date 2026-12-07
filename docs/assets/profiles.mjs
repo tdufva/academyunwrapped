@@ -122,6 +122,13 @@ function openAlex(path, params, signal, missingIsEmpty) {
   return publicJson(url, signal, missingIsEmpty);
 }
 
+export async function fetchAaltoSnapshot(slug, signal) {
+  const url = new URL(`../data/aalto/${encodeURIComponent(slug)}.json`, import.meta.url);
+  const cached = await publicJson(url, signal, true);
+  if (cached && (profileSlug(cached.profile) !== slug || !Array.isArray(cached.records))) throw new Error("Aalto source data");
+  return cached;
+}
+
 function fromAuthor(author) {
   const id = author?.id?.match(/\/(A\d+)$/)?.[1];
   if (!id || !author.display_name) return null;
@@ -317,9 +324,8 @@ export function parseAaltoFile(html, profile) {
     const container = anchor.closest("div.rendering");
     if (!container) return [];
     const type = container.querySelector(".type, .type_classification")?.textContent?.trim() ?? "";
-    const lines = [...container.querySelectorAll("p, span.date")].map(node => node.textContent.trim());
-    const dateLine = lines.find(line => line && recordDate(line));
-    const date = recordDate(dateLine);
+    const dates = [...container.querySelectorAll(".date"), ...container.querySelectorAll("p")];
+    const date = dates.map(node => recordDate(node.textContent.trim())).find(Boolean);
     const title = anchor.textContent.trim();
     if (!date || !title) return [];
     const category = categoryFor(section, type || container.textContent);
@@ -335,22 +341,28 @@ export function parseAaltoFile(html, profile) {
 
 export function mergeResearch(...groups) {
   const ids = new Set();
-  const titles = new Set();
+  const titles = new Map();
   const links = new Set();
   const dois = new Set();
   return groups.flat().filter(record => {
     const titleKey = `${record.date.slice(0, 4)}|${record.category}|${normalized(record.title)}`;
+    const matches = titles.get(titleKey) ?? [];
     let link;
+    let provider = record.source;
     let doi = doiValue(record.doi)?.toLowerCase();
     if (record.url) {
       const url = new URL(record.url);
+      if (url.origin === portal) provider = "Aalto";
       if (["doi.org", "dx.doi.org"].includes(url.hostname)) doi ??= doiValue(record.url)?.toLowerCase();
       const path = url.hostname === "research.aalto.fi" ? url.pathname.replace(/^\/(fi|en)\//, "/") : url.pathname;
       link = `${url.origin}${path.replace(/\/$/, "")}`;
     }
-    if (ids.has(record.id) || titles.has(titleKey) || link && links.has(link) || doi && dois.has(doi)) return false;
+    const sameTitle = matches.some(other => other.provider !== provider
+      && (other.date.startsWith(record.date) || record.date.startsWith(other.date)));
+    if (ids.has(record.id) || sameTitle || link && links.has(link) || doi && dois.has(doi)) return false;
     ids.add(record.id);
-    titles.add(titleKey);
+    matches.push({ date: record.date, provider });
+    titles.set(titleKey, matches);
     if (link) links.add(link);
     if (doi) dois.add(doi);
     return true;
