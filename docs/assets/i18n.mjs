@@ -1,4 +1,4 @@
-import { humorStrings } from "./humor.mjs?v=13";
+import { humorStrings } from "./humor.mjs?v=14";
 
 export const languages = ["fi", "sv", "en"];
 export const languageNames = { fi: "Suomi", sv: "Svenska", en: "English" };

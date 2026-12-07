@@ -5,7 +5,7 @@ export const humorGroups = [
   },
   {
     id: "digital", theme: "tech",
-    questions: ["wordFrustrations", "oneDriveLosses", "verifiedSignIns"],
+    questions: ["wordFrustrations", "oneDriveFrequency", "verifiedSignIns"],
   },
 ];
 
@@ -61,11 +61,11 @@ export const humorStrings = {
   "humor-wordFrustrations-2": ["Kuva valitsi itse asuinpaikkansa.", "Bilden valde själv var den ville bo.", "The figure picked where to live."],
   "humor-wordFrustrations-3": ["Sivunumerot irtautuivat tekijäryhmästä.", "Sidnumren lämnade författargruppen.", "The page numbers quit the author team."],
 
-  "humor-oneDriveLosses": ["Jäikö OneDriveen tai Teamsiin jälkiä siitä, mitä etsit?", "Fanns det några spår av det du letade efter i OneDrive eller Teams?", "Did OneDrive or Teams leave any trace of what you were looking for?"],
-  "humor-oneDriveLosses-card": ["OneDrive ja Teams", "OneDrive och Teams", "OneDrive and Teams"],
-  "humor-oneDriveLosses-1": ["Kaikki löytyi. Raportoin poikkeaman.", "Allt dök upp. Jag rapporterade avvikelsen.", "Everything turned up. I reported the anomaly."],
-  "humor-oneDriveLosses-2": ["Löytyi väärästä kansiosta. Tietysti.", "Det låg i fel mapp. Så klart.", "It was in the wrong folder. Of course."],
-  "humor-oneDriveLosses-3": ["Teams-kanava lähti tiedoston perään.", "Teams-kanalen försvann efter filen.", "The Teams channel went after the file."],
+  "humor-oneDriveFrequency": ["Kuinka monta kertaa OneDrive hukkasi tiedostosi?", "Hur många gånger tappade OneDrive bort dina filer?", "How many times did OneDrive lose your files?"],
+  "humor-oneDriveFrequency-card": ["OneDrive ja kadonneet tiedostot", "OneDrive och de försvunna filerna", "OneDrive and the missing files"],
+  "humor-oneDriveFrequency-1": ["Ei kertaakaan. Raportoin poikkeaman.", "Inte en enda gång. Jag rapporterade avvikelsen.", "Not once. I reported the anomaly."],
+  "humor-oneDriveFrequency-2": ["Muutaman kerran. Perustin etsintäpartion.", "Några gånger. Jag drog ihop en sökpatrull.", "A few times. I put together a search party."],
+  "humor-oneDriveFrequency-3": ["666 arrrrgh", "666 arrrrgh", "666 arrrrgh"],
 
   "humor-verifiedSignIns": ["Miten kaksivaiheinen tunnistautuminen (2FA) sujui? Uskoiko järjestelmä puhelinvahvistuksen tai koodin jälkeen, että olet sinä?", "Hur gick tvåfaktorsautentiseringen (2FA)? Trodde systemet att det var du efter att du bekräftat inloggningen i mobilen eller med en kod?", "How did two-factor authentication (2FA) go? After you confirmed the sign-in on your phone or with a code, did the system believe it was you?"],
   "humor-verifiedSignIns-card": ["Kaksivaiheinen tunnistautuminen (2FA)", "Tvåfaktorsautentisering (2FA)", "Two-factor authentication (2FA)"],

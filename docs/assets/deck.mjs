@@ -1,5 +1,5 @@
-import { formatNumber, languages, t } from "./i18n.mjs?v=13";
-import { humorAnswer, humorGroups } from "./humor.mjs?v=13";
+import { formatNumber, languages, t } from "./i18n.mjs?v=14";
+import { humorAnswer, humorGroups } from "./humor.mjs?v=14";
 import { dealLanguages, seededRandom, shuffle, totalsFor, workLevel, workSummary } from "./model.mjs?v=10";
 
 const copy = {
@@ -307,7 +307,8 @@ function setupCards(records, work, period, seed) {
     ["paperIdeas", legacyHumor("paperIdeas")], ["reviewSurprises", legacyHumor("reviewSurprises")],
   ]);
   if (!adminLevel) addStats("tech", [
-    ["wordFrustrations", legacyHumor("wordFrustrations")], ["oneDriveLosses", legacyHumor("oneDriveLosses")],
+    ["wordFrustrations", legacyHumor("wordFrustrations")],
+    ["oneDriveLosses", humorAnswer(work, "oneDriveFrequency") ? null : legacyHumor("oneDriveLosses")],
     ["teamsMissing", legacyHumor("teamsMissing")], ["verifiedSignIns", legacyHumor("verifiedSignIns")],
   ]);
   const legacyEmail = adminLevel ? null : work.emailMinutes;
