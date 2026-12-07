@@ -1,5 +1,5 @@
-import { formatNumber, languages } from "./i18n.mjs?v=6";
-import { dealLanguages, seededRandom, shuffle, totalsFor, workSummary } from "./model.mjs?v=5";
+import { formatNumber, languages, t } from "./i18n.mjs?v=10";
+import { dealLanguages, seededRandom, shuffle, totalsFor, workLevel, workSummary } from "./model.mjs?v=10";
 
 const copy = {
   cover: ["Akateeminen vuoteni", "Mitt akademiska år", "My academic year"],
@@ -15,6 +15,7 @@ const copy = {
   other: ["Vielä tämäkin.", "Och allt detta också.", "And somehow, this too."],
   otherCount: ["muuta merkintää", "övriga poster", "other records"],
   teaching: ["Luokkahuoneessa", "I klassrummet", "In the classroom"],
+  supervision: ["Vielä yksi luonnos", "Ett utkast till", "One more draft"],
   courses: ["opetettua kurssia", "undervisade kurser", "courses taught"],
   teachingHours: ["opetusta, arvio", "undervisning, uppskattning", "of teaching, estimated"],
   backstage: ["Akateemiset kulissit", "Bakom akademins kulisser", "Behind the academic scenes"],
@@ -24,6 +25,7 @@ const copy = {
   masters: ["maisterin opinnäytettä", "magisterarbeten", "master’s theses"],
   doctoral: ["tohtoriopiskelijaa", "doktorander", "doctoral researchers"],
   service: ["Kalenteri vei voiton.", "Kalendern vann.", "The calendar won."],
+  meetingMood: ["Sillä välin kalenterissa", "Under tiden i kalendern", "Meanwhile, in the calendar"],
   meetings: ["kokouksia, arvio", "möten, uppskattning", "of meetings, estimated"],
   meetingStats: ["Olisiko riittänyt viesti?", "Hade ett mejl räckt?", "Could it have been an email?"],
   meetingCount: ["kokousta", "möten", "meetings"],
@@ -33,6 +35,7 @@ const copy = {
   reviews: ["vertaisarviota", "sakkunniggranskningar", "peer reviews"],
   email: ["sähköpostia, arvio", "e-post, uppskattning", "of email, estimated"],
   admin: ["Lomake poiki lomakkeen.", "En blankett födde en blankett.", "The form spawned a form."],
+  adminMood: ["Hallinnon syövereissä", "I administrationens djup", "Deep in the admin"],
   adminTotal: ["hallintotyötä, arvio", "administration, uppskattning", "of admin, estimated"],
   adminDay: ["hallintoa per työpäivä", "administration per arbetsdag", "of admin per workday"],
   forms: ["täytettyä lomaketta", "ifyllda blanketter", "forms completed"],
@@ -202,6 +205,13 @@ const jokes = {
   museums: [["Museon diat olivat valmiiksi seinillä.", "Museets bilder satt redan på väggarna.", "The museum’s slides were already on the walls."]],
   seedlings: [["Kastelukannu toimi taimien päärahoittajana.", "Vattenkannan var plantornas huvudfinansiär.", "The watering can was the seedlings’ principal funder."]],
   songs: [["”Kuuluuko ääni?” sai vihdoin oman soittolistan.", "”Hörs jag?” fick äntligen en egen spellista.", "“Can everyone hear me?” finally got its own playlist."]],
+  supervision: [
+    ["Kommentti ”lyhennä” kasvoi omaksi kappaleekseen.", "Kommentaren ”korta ner” blev ett eget stycke.", "The comment “make this shorter” became a paragraph of its own."],
+    ["Tiedosto final_ihan_oikeasti odottaa vielä kommentteja.", "Filen final_påriktigt väntar fortfarande på kommentarer.", "The file final_for_real is still awaiting comments."],
+  ],
+  teachAlways: [["Projektori pyysi merkitsemään sinut lähiomaiseksi.", "Projektorn ville ange dig som närmast anhörig.", "The projector listed you as its emergency contact."]],
+  meetHome: [["Villapaitakin olisi saanut oman työryhmän.", "Till och med sticktröjan hade fått en egen arbetsgrupp.", "Even the sweater would have got its own working group."]],
+  adminSystem: [["Kirjaudu sisään todistaaksesi, että olet jo kirjautunut sisään.", "Logga in för att bevisa att du redan är inloggad.", "Sign in to prove you’re already signed in."]],
 };
 
 function word(key, language, count) {
@@ -217,6 +227,10 @@ function setupCards(records, work, period, seed) {
   const preparationEstimate = work.prepHoursPerWeek != null;
   const writingEstimate = work.writingHoursPerWeek != null;
   const meetingEstimate = work.meetingHoursPerWeek != null;
+  const teachingLevel = workLevel(work, "teachingLevel");
+  const supervisionLevel = workLevel(work, "supervisionLevel");
+  const meetingLevel = workLevel(work, "meetingLevel");
+  const adminLevel = workLevel(work, "adminLevel");
   const sortedPublications = records.filter(record => record.category === "publication")
     .sort((a, b) => Number(b.kind === "article" || /artikkeli|article/i.test(b.type ?? "")) -
       Number(a.kind === "article" || /artikkeli|article/i.test(a.type ?? "")));
@@ -232,6 +246,9 @@ function setupCards(records, work, period, seed) {
   const addPicks = (id, picks) => {
     if (picks.length) cards.push({ id, heading: id, theme: id, entries: picks.slice(0, 2), style: "picks" });
   };
+  const addLevel = (id, level, heading = id) => {
+    cards.push({ id, heading, theme: id, level, style: "level" });
+  };
   addStats("output", [
     ["publication", counts.publication || null], ["art", counts.art || null],
   ]);
@@ -241,24 +258,33 @@ function setupCards(records, work, period, seed) {
   ]);
   addPicks("talksList", appearances);
   addStats("other", [["otherCount", counts.other || null]]);
-  addStats("teaching", [
-    ["courses", work.courses], ["teachingHours", teachingHours, "h", teachingEstimate],
-    ["masters", work.masters], ["doctoral", work.doctoral],
-  ]);
+  const legacyTeaching = [["courses", work.courses], ["teachingHours", teachingHours, "h", teachingEstimate]];
+  const legacySupervision = [["masters", work.masters], ["doctoral", work.doctoral]];
+  if (teachingLevel) addLevel("teaching", teachingLevel);
+  else addStats("teaching", [...legacyTeaching, ...(supervisionLevel ? [] : legacySupervision)]);
+  if (supervisionLevel) addLevel("supervision", supervisionLevel);
+  else if (teachingLevel) addStats("supervision", legacySupervision);
+
   addStats("backstage", [
-    ["writingHours", writingHours, "h", writingEstimate], ["prepHours", prepHours, "h", preparationEstimate],
-    ["prepAverage", prepMinutes, "min", teachingEstimate || preparationEstimate],
+    ["writingHours", writingHours, "h", writingEstimate], ["prepHours", teachingLevel ? null : prepHours, "h", preparationEstimate],
+    ["prepAverage", teachingLevel ? null : prepMinutes, "min", teachingEstimate || preparationEstimate],
   ]);
-  addStats("service", [
-    ["meetings", meetings, "h", meetingEstimate], ["boardMeetings", work.boardMeetings],
-    ["reviews", work.reviews], ["email", emailHours, "h"],
-  ]);
-  addStats("meetingStats", [
-    ["meetingCount", work.meetingCount], ["meetingAverage", meetingMinutes, "min", meetingEstimate], ["emailMeetings", work.emailMeetings],
-  ]);
-  addStats("admin", [
-    ["adminTotal", adminHours, "h"], ["forms", work.forms], ["adminDay", work.adminMinutes, "min"],
-  ]);
+  if (meetingLevel) addLevel("service", meetingLevel, "meetingMood");
+  else {
+    addStats("service", [
+      ["meetings", meetings, "h", meetingEstimate], ["boardMeetings", work.boardMeetings],
+      ["reviews", work.reviews], ["email", adminLevel ? null : emailHours, "h"],
+    ]);
+    addStats("meetingStats", [
+      ["meetingCount", work.meetingCount], ["meetingAverage", meetingMinutes, "min", meetingEstimate], ["emailMeetings", work.emailMeetings],
+    ]);
+  }
+  if (adminLevel) addLevel("admin", adminLevel, "adminMood");
+  else {
+    addStats("admin", [
+      ["adminTotal", adminHours, "h"], ["forms", work.forms], ["adminDay", work.adminMinutes, "min"],
+    ]);
+  }
   addStats("funding", [
     ["proposals", work.proposals], ["proposalTotal", proposalTotal, "h"], ["proposalHours", work.proposalHours, "h"],
   ]);
@@ -268,7 +294,7 @@ function setupCards(records, work, period, seed) {
   addStats("coffee", [
     ["coffeeTotal", coffeeTotal], ["coffeeDay", work.coffee], ["officeDays", work.coffee != null ? officeDays : null],
   ]);
-  addStats("files", [
+  if (!adminLevel) addStats("files", [
     ["finalFiles", work.finalFiles], ["reopened", work.reopened], ["pdfTotal", pdfHours, "h"],
   ]);
   addStats("seminar", [
@@ -277,21 +303,22 @@ function setupCards(records, work, period, seed) {
   addStats("ideas", [
     ["paperIdeas", work.paperIdeas], ["reviewSurprises", work.reviewSurprises],
   ]);
-  addStats("tech", [
+  if (!adminLevel) addStats("tech", [
     ["wordFrustrations", work.wordFrustrations], ["oneDriveLosses", work.oneDriveLosses],
     ["teamsMissing", work.teamsMissing], ["verifiedSignIns", work.verifiedSignIns],
   ]);
-  if (work.vacation || work.emailMinutes != null) {
+  const legacyEmail = adminLevel ? null : work.emailMinutes;
+  if (work.vacation || legacyEmail != null) {
     addStats("days", [
-      ["officeDays", officeDays], ["leave", work.vacation ? work.weeks : null], ["emailDay", work.emailMinutes, "min"],
+      ["officeDays", officeDays], ["leave", work.vacation ? work.weeks : null], ["emailDay", legacyEmail, "min"],
     ]);
   }
 
   const bases = [
-    ["meetsBasis", meetings, meetingEstimate], ["emailBasis", emailHours],
-    ["proposalsBasis", proposalTotal], ["teachingBasis", teachingHours, teachingEstimate],
-    ["prepBasis", prepHours, preparationEstimate], ["writingBasis", writingHours, writingEstimate],
-    ["adminBasis", adminHours], ["pdfBasis", pdfHours],
+    ["meetsBasis", meetingLevel ? null : meetings, meetingEstimate], ["emailBasis", adminLevel ? null : emailHours],
+    ["proposalsBasis", proposalTotal], ["teachingBasis", teachingLevel ? null : teachingHours, teachingEstimate],
+    ["prepBasis", teachingLevel ? null : prepHours, preparationEstimate], ["writingBasis", writingHours, writingEstimate],
+    ["adminBasis", adminLevel ? null : adminHours], ["pdfBasis", adminLevel ? null : pdfHours],
   ].filter(([, hours]) => hours > 0);
   if (bases.length) {
     const random = seededRandom(seed ^ 0xB34A16);
@@ -324,12 +351,12 @@ export function yearCards({ year, name, records, work, period, enabledLanguages,
     const language = order[index];
     const heading = word(card.heading, language);
     const estimateJoke = card.metrics?.some(([, , , estimated]) => estimated) && chosenJokes[`${card.id}Estimate`];
-    const joke = estimateJoke || chosenJokes[card.id];
+    const joke = chosenJokes[card.level] ?? (estimateJoke || chosenJokes[card.id]);
     return {
       id: card.id, label: card.style === "comparison" ? word(card.id, language) : heading,
       heading, theme: card.theme, style: card.style, language,
       byline: card.style === "cover" ? name : undefined,
-      value: card.style === "cover" ? String(year) : undefined,
+      value: card.style === "cover" ? String(year) : card.level ? t(language, card.level) : undefined,
       entries: card.entries,
       aside: card.id === "output" ? word("outputAside", language) : undefined,
       kicker: joke?.[languages.indexOf(language)],

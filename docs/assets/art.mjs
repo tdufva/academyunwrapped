@@ -129,6 +129,7 @@ const themes = {
   talksList: ["#ffbd50", "#2b1933", "#ff85b4", "#211427", 1],
   other: ["#2f1657", "#ffb3da", "#7945d7", "#fff5fb", 0],
   teaching: ["#7040e6", "#fdff9e", "#ffa0d0", "#fffaff", 1],
+  supervision: ["#577bc2", "#fcfa8e", "#ffa8d7", "#fffaff", 0],
   backstage: ["#5de3bd", "#221537", "#ed9bff", "#1a1428", 0],
   service: ["#ff795c", "#361823", "#f7f072", "#281525", 2],
   meetingStats: ["#dcc6fa", "#392453", "#fa77ad", "#26153b", 1],
@@ -390,7 +391,18 @@ export function drawStory(canvas, card, elapsed, { index, length, year }) {
   } else {
     const lastHeading = heading(ctx, card.heading, 235, text, card.style === "comparison" ? 44 : 53);
     if (card.style === "picks") picks(ctx, card, accent, secondary);
-    else stats(ctx, card, lastHeading, accent, secondary, text, elapsed);
+    else if (card.style === "level") {
+      const { size, lines } = splitHeading(ctx, card.value, { start: 86, width: 424, limit: 3 });
+      const top = Math.max(lastHeading + 119, 457 - (lines.length - 1) * size * .39);
+      ctx.font = `900 ${size}px ${fonts}`;
+      for (const [index, line] of lines.entries()) {
+        const y = top + index * size * .96;
+        ctx.fillStyle = secondary;
+        ctx.fillText(line, 59, y + 5, 424);
+        ctx.fillStyle = accent;
+        ctx.fillText(line, 54, y, 424);
+      }
+    } else stats(ctx, card, lastHeading, accent, secondary, text, elapsed);
   }
   ctx.restore();
 

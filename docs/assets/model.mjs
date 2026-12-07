@@ -1,25 +1,23 @@
 export const categories = ["publication", "conference", "talk", "art", "other"];
 
-export const weeklyHourFields = {
+export const workScales = {
+  teachingLevel: ["teachLittle", "teachEnough", "teachMuch", "teachAlways"],
+  supervisionLevel: ["superviseQuiet", "superviseNotes", "superviseDrafts", "superviseLive"],
+  meetingLevel: ["meetSpace", "meetEmail", "meetAgain", "meetHome"],
+  adminLevel: ["adminOrder", "adminAttachment", "adminPortal", "adminSystem"],
+};
+
+export function workLevel(work, name) {
+  const level = work[name];
+  return Number.isInteger(level) ? workScales[name][level - 1] : undefined;
+}
+
+const weeklyHourFields = {
   teachingHoursPerWeek: "teachingHours",
   prepHoursPerWeek: "prepHours",
   writingHoursPerWeek: "writingHours",
   meetingHoursPerWeek: "meetings",
 };
-
-export const workGroups = {
-  teachingGroup: ["courses", "teachingHoursPerWeek", "prepHoursPerWeek", "masters", "doctoral"],
-  officeGroup: ["meetingHoursPerWeek", "meetingCount", "boardMeetings", "reviews", "emailMinutes"],
-  fundingGroup: ["proposals", "proposalHours"],
-  backstageGroup: ["writingHoursPerWeek", "adminMinutes", "forms"],
-  readingGroup: ["read", "skimmed", "coffee"],
-  humorGroup: ["emailMeetings", "paperIdeas", "commentQuestions", "wrongScreen", "reviewSurprises", "finalFiles", "reopened", "pdfMinutes"],
-  techGroup: ["wordFrustrations", "oneDriveLosses", "teamsMissing", "verifiedSignIns"],
-};
-export const dailyMinutesFields = ["emailMinutes", "adminMinutes", "pdfMinutes"];
-export const hourFields = [...Object.keys(weeklyHourFields), "proposalHours"];
-export const decimalFields = [...hourFields, ...dailyMinutesFields, "coffee", "weeks"];
-export const workFields = [...Object.values(workGroups).flat(), "weeks"];
 
 export function helsinkiToday(now = new Date()) {
   const values = Object.fromEntries(new Intl.DateTimeFormat("en", {
@@ -62,7 +60,7 @@ export function workSummary(period, work) {
     : work.proposals == null || work.proposalHours == null ? null : work.proposals * work.proposalHours;
   const meetingMinutes = meetings != null && work.meetingCount > 0 ? meetings * 60 / work.meetingCount : null;
   const prepMinutes = prepHours != null && teachingHours > 0 ? prepHours * 60 / teachingHours : null;
-  return { weekdays, officeDays, workWeeks, periodHours, emailHours, adminHours, pdfHours, coffeeTotal, proposalTotal, meetingMinutes, prepMinutes };
+  return { officeDays, periodHours, emailHours, adminHours, pdfHours, coffeeTotal, proposalTotal, meetingMinutes, prepMinutes };
 }
 
 export function activeRecords(records, period) {

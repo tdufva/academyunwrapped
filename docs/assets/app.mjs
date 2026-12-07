@@ -1,14 +1,13 @@
-import { drawHero, drawStory } from "./art.mjs?v=6";
-import { formatDate, formatNumber, languages, t } from "./i18n.mjs?v=9";
-import { yearCards } from "./deck.mjs?v=6";
+import { drawHero, drawStory } from "./art.mjs?v=10";
+import { formatDate, formatNumber, languages, t } from "./i18n.mjs?v=10";
+import { yearCards } from "./deck.mjs?v=10";
 import {
-  activeRecords, categories, dailyMinutesFields, decimalFields, helsinkiToday, hourFields, periodFor, totalsFor,
-  weeklyHourFields, workFields, workGroups, workSummary,
-} from "./model.mjs?v=5";
+  activeRecords, categories, helsinkiToday, periodFor, totalsFor, workLevel, workScales,
+} from "./model.mjs?v=10";
 import {
   fetchOrcidWorks, fetchPublications, mergeResearch, parseAaltoFile, profileQuery, profileUrl, searchProfiles, tomi,
 } from "./profiles.mjs?v=8";
-import { canShareMedia, downloadMedia, recordCards, renderInstagramStory, videoOptions } from "./video.mjs?v=9";
+import { canShareMedia, downloadMedia, recordCards, renderInstagramStory, videoOptions } from "./video.mjs?v=10";
 
 const $ = id => document.getElementById(id);
 const today = helsinkiToday();
@@ -19,7 +18,6 @@ const yearField = $("year");
 const noMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
 const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
-const timeRanges = new Map();
 const exportPanels = ["instagram", "video"];
 const storeKey = "academyunwrapped-v2";
 const text = (key, values) => t(language, key, values);
@@ -198,7 +196,7 @@ function selectProfile(next) {
   persist();
   renderProfileResults();
   renderImportStatus();
-  populateWork();
+  renderWork();
   refreshSource();
 }
 
@@ -330,145 +328,102 @@ function researchPanel() {
   $("records").replaceChildren(...items);
 }
 
-function timeField(label, input, max, unit) {
-  const field = document.createElement("div");
-  field.className = "time-field";
-  input.id = `work-${input.name}`;
-  input.dataset.placeholder = "timeInput";
-  label.htmlFor = input.id;
-  label.id = `${input.id}-label`;
-
-  const sliderLabel = document.createElement("span");
-  sliderLabel.id = `${input.id}-slider-label`;
-  sliderLabel.className = "sr-only";
-  sliderLabel.dataset.text = "timeSlider";
-  const slider = document.createElement("input");
-  slider.type = "range";
-  slider.className = "time-slider";
-  slider.min = "0";
-  slider.max = String(max);
-  slider.step = "5";
-  slider.value = "0";
-  slider.setAttribute("aria-labelledby", `${label.id} ${sliderLabel.id}`);
-
-  const useSliderValue = () => {
-    input.value = slider.value;
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-  };
-  slider.addEventListener("input", useSliderValue);
-  slider.addEventListener("pointerup", () => {
-    if (input.value === "") useSliderValue();
-  });
-  timeRanges.set(input.name, { slider, input, unit });
-
-  const track = document.createElement("div");
-  track.className = "time-track";
-  const scale = document.createElement("div");
-  scale.className = "time-scale";
-  scale.setAttribute("aria-hidden", "true");
-  const minLabel = document.createElement("span");
-  const maxLabel = document.createElement("span");
-  minLabel.textContent = "0";
-  maxLabel.textContent = `${max} ${unit}`;
-  scale.append(minLabel, maxLabel);
-  track.append(sliderLabel, slider, scale);
-  const controls = document.createElement("div");
-  controls.className = "time-controls";
-  controls.append(track, input);
-  field.append(label, controls);
-  return field;
-}
-
 function buildWorkFields() {
-  for (const [group, fields] of Object.entries(workGroups)) {
-    const section = document.createElement("fieldset");
-    const legend = document.createElement("legend");
-    legend.dataset.text = group;
-    const grid = document.createElement("div");
-    grid.className = "fields";
-    for (const name of fields) {
-      const label = document.createElement("label");
-      const caption = document.createElement("span");
-      caption.dataset.text = name;
-      const input = document.createElement("input");
-      const fractional = decimalFields.includes(name);
-      const dailyMinutes = dailyMinutesFields.includes(name);
-      const weeklyHours = Object.hasOwn(weeklyHourFields, name);
-      input.name = name;
-      input.type = "number";
-      input.min = "0";
-      input.max = dailyMinutes ? "1440" : "1000000";
-      input.step = fractional ? "any" : "1";
-      input.inputMode = fractional ? "decimal" : "numeric";
-      label.append(caption);
-      if (dailyMinutes || hourFields.includes(name)) {
-        const max = dailyMinutes ? 240 : weeklyHours ? 60 : 120;
-        grid.append(timeField(label, input, max, dailyMinutes ? "min" : "h"));
-      } else {
-        input.dataset.placeholder = name === "coffee" ? "unitCup" : "unitCount";
-        label.append(input);
-        grid.append(label);
+  for (const [name, levels] of Object.entries(workScales)) {
+    const field = document.createElement("fieldset");
+    field.className = "work-question";
+    const question = document.createElement("legend");
+    question.id = `work-${name}-label`;
+    question.dataset.text = name;
+    field.append(question);
+
+    if (name === "teachingLevel") {
+      const choices = document.createElement("div");
+      choices.className = "work-choices";
+      for (const [index, level] of levels.entries()) {
+        const label = document.createElement("label");
+        const radio = document.createElement("input");
+        radio.className = "sr-only";
+        radio.type = "radio";
+        radio.name = name;
+        radio.value = String(index + 1);
+        const caption = document.createElement("span");
+        caption.dataset.text = level;
+        label.append(radio, caption);
+        choices.append(label);
       }
+      const clear = document.createElement("button");
+      clear.id = "work-teaching-clear";
+      clear.type = "button";
+      clear.className = "text-button";
+      clear.dataset.text = "workClear";
+      clear.hidden = true;
+      clear.addEventListener("click", () => {
+        delete yearData().work.teachingLevel;
+        persist();
+        renderWork();
+        workForm.elements.teachingLevel[0].focus();
+      });
+      field.append(choices, clear);
+    } else {
+      const hint = document.createElement("p");
+      hint.id = `work-${name}-hint`;
+      hint.className = "work-hint";
+      hint.dataset.text = `${name}Hint`;
+      const answer = document.createElement("strong");
+      answer.id = `work-${name}-answer`;
+      answer.className = "work-answer";
+      answer.setAttribute("aria-hidden", "true");
+      const slider = document.createElement("input");
+      slider.type = "range";
+      slider.className = "work-slider";
+      slider.name = name;
+      slider.min = "0";
+      slider.max = String(levels.length);
+      slider.step = "1";
+      slider.setAttribute("aria-labelledby", question.id);
+      slider.setAttribute("aria-describedby", hint.id);
+      const endpoints = document.createElement("div");
+      endpoints.className = "work-scale";
+      endpoints.setAttribute("aria-hidden", "true");
+      for (const key of ["workSkip", "workMax"]) {
+        const endpoint = document.createElement("span");
+        endpoint.dataset.text = key;
+        endpoints.append(endpoint);
+      }
+      field.append(hint, answer, slider, endpoints);
     }
-    section.append(legend, grid);
-    $("work-fields").append(section);
+    $("work-fields").append(field);
   }
 }
 
 function renderWork() {
   const dates = period();
   const { work } = yearData();
-  const {
-    weekdays, officeDays, workWeeks, emailHours, coffeeTotal, proposalTotal, adminHours, pdfHours, meetingMinutes, prepMinutes,
-  } = workSummary(dates, work);
   $("work-period").textContent = `${formatDate(dates.start, language)}–${formatDate(dates.end, language)}`;
-  $("vacation-weeks").hidden = !work.vacation;
-  workForm.elements.weeks.disabled = !work.vacation;
-  workForm.elements.weeks.required = Boolean(work.vacation);
-  workForm.elements.weeks.max = weekdays / 5;
-  const previousTotals = Object.entries(weeklyHourFields).filter(([field, total]) => work[field] == null && work[total] != null);
-  $("legacy-hours-note").hidden = previousTotals.length === 0;
-  for (const [field, total] of previousTotals) {
-    workForm.elements[field].value = workWeeks > 0 ? Number((work[total] / workWeeks).toFixed(2)) : "";
+  for (const radio of workForm.elements.teachingLevel) {
+    radio.checked = Number(radio.value) === work.teachingLevel;
   }
-  for (const { slider, input, unit } of timeRanges.values()) {
-    slider.value = Number.isFinite(input.valueAsNumber) ? String(input.valueAsNumber) : slider.min;
-    slider.setAttribute("aria-valuetext", `${formatNumber(slider.valueAsNumber, language)} ${unit}`);
-    slider.style.setProperty("--time-fill", `${100 * slider.valueAsNumber / Number(slider.max)}%`);
-  }
-  for (const [id, value, unit] of [
-    ["workdays", officeDays, ""], ["workweeks", workWeeks, ""], ["email-total", emailHours, " h"],
-    ["proposal-total", proposalTotal, " h"], ["coffee-total", coffeeTotal, ""],
-  ]) {
-    $(id).textContent = value == null ? "–" : `${formatNumber(value, language)}${unit}`;
-  }
-  for (const [id, value, unit] of [
-    ["admin-total", adminHours, "h"], ["pdf-total", pdfHours, "h"],
-    ["meeting-average", meetingMinutes, "min"], ["prep-average", prepMinutes, "min"],
-  ]) {
-    const output = $(id);
-    output.parentElement.hidden = value == null;
-    output.textContent = value == null ? "" : `${formatNumber(value, language)} ${unit}`;
-  }
-}
+  $("work-teaching-clear").hidden = !workLevel(work, "teachingLevel");
 
-function populateWork() {
-  const { work } = yearData();
-  for (const name of workFields) workForm.elements[name].value = work[name] ?? "";
-  workForm.elements.vacation.value = work.vacation ? "yes" : "no";
-  renderWork();
+  for (const slider of workForm.querySelectorAll('input[type="range"]')) {
+    const level = workLevel(work, slider.name);
+    const answer = text(level ?? "workUnanswered");
+    slider.value = level ? String(work[slider.name]) : slider.min;
+    slider.setAttribute("aria-valuetext", answer);
+    slider.style.setProperty("--work-fill", `${100 * slider.valueAsNumber / Number(slider.max)}%`);
+    const caption = $(`work-${slider.name}-answer`);
+    caption.textContent = answer;
+    caption.classList.toggle("unanswered", !level);
+  }
 }
 
 function readWork({ target: input }) {
+  if (!Object.hasOwn(workScales, input.name)) return;
   const { work } = yearData();
-  if (input.name === "vacation") {
-    work.vacation = workForm.elements.vacation.value === "yes";
-  } else {
-    if (!workFields.includes(input.name) || !input.validity.valid) return;
-    if (Object.hasOwn(weeklyHourFields, input.name)) delete work[weeklyHourFields[input.name]];
-    if (input.value === "") delete work[input.name];
-    else work[input.name] = input.valueAsNumber;
-  }
+  const level = Number(input.value);
+  if (workScales[input.name][level - 1]) work[input.name] = level;
+  else delete work[input.name];
   persist();
   renderWork();
 }
@@ -482,7 +437,7 @@ function setYear() {
   year = yearField.valueAsNumber;
   $("hero-year").textContent = year;
   persist();
-  populateWork();
+  renderWork();
   cardIndex = 0;
   refreshSource();
 }
@@ -523,7 +478,6 @@ async function importFiles(event) {
 }
 
 function setStep(step, focus = false) {
-  if (activeStep === 1 && step === 2 && !workForm.reportValidity()) return false;
   activeStep = step;
   tabs.forEach((tab, index) => {
     tab.setAttribute("aria-selected", String(index === step));
@@ -533,7 +487,6 @@ function setStep(step, focus = false) {
   if (focus) tabs[step].focus({ preventScroll: true });
   if (step === 2) renderStory();
   else cancelAnimationFrame(storyFrame);
-  return true;
 }
 
 function renderStory() {
@@ -543,8 +496,7 @@ function renderStory() {
   cardIndex = Math.min(cardIndex, cards.length - 1);
   const types = videoOptions();
   const notes = [];
-  const workKeys = [...workFields, ...Object.values(weeklyHourFields)];
-  if (!workKeys.some(key => key !== "weeks" && work[key] != null)) notes.push(text("noWork"));
+  if (!Object.entries(work).some(([key, value]) => key !== "weeks" && (Number.isFinite(value) || value === true))) notes.push(text("noWork"));
   if (!types.length) notes.push(text("unsupported"));
   else if (!types.some(type => type.startsWith("video/mp4"))) notes.push(text("webm"));
   $("story-note").textContent = notes.join(" ");
@@ -773,9 +725,7 @@ tabs.forEach((tab, index) => {
   });
 });
 for (const jump of document.querySelectorAll("[data-jump]")) {
-  jump.addEventListener("click", event => {
-    if (!setStep(Number(jump.dataset.jump), true)) event.preventDefault();
-  });
+  jump.addEventListener("click", () => setStep(Number(jump.dataset.jump), true));
 }
 document.querySelector("[data-step]").addEventListener("click", () => setStep(1, true));
 workForm.addEventListener("input", readWork);
@@ -829,7 +779,6 @@ noMotion.addEventListener("change", () => {
   if (activeStep === 2) selectCard(cardIndex);
 });
 
-populateWork();
 renderTranslations();
 const snapshotRequest = fetch(new URL("../data/aalto.json", import.meta.url)).then(response => response.ok ? response.json() : null);
 try {

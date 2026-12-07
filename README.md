@@ -16,9 +16,9 @@ Aallon portaaliin voi siirtyä tarkistamaan profiilin ja tallentamaan sen englan
 
 Kun hakemistoa päivitetään, lataa sivukartasta englanninkieliset `persons.xml`-osat ja syötä ne skriptille `python3 scripts/build_profile_index.py <tiedosto> ...`. Hakemistoon tallentuvat vain profiiliosoitteiden viimeiset polkuosat. Säilytä nimihakuun tehdyt rajaukset antamalla sivukartan poikkeukset `--exclude`-valitsimella.
 
-## Työajan arviot, kielet ja video
+## Työarki, kielet ja video
 
-Kuluvalle vuodelle lasketaan ma–pe-päivät vuoden alusta tähän päivään Suomen ajassa. Lomaviikko vähentää viisi työpäivää. Opetus-, valmistelu-, kirjoitus- ja kokoustunnit annetaan tavallista työviikkoa kohti. Katsausjakson arvio saadaan kertomalla viikkotunnit lomien jälkeisillä viisipäiväisillä työviikoilla. Aiemmin tallennettu kokonaistuntimäärä pysyy korteissa, kunnes vastaavaa viikkotuntikenttää muokataan. Sähköposti-, kahvi-, hallinto- ja PDF-jahtiarviot perustuvat jäljellä oleviin työpäiviin. Rahoitushakemusten kokonaisaika on lähetettyjen hakemusten määrä kerrottuna ajalla per hakemus. Kokouksen keskipituus ja opetustuntikohtainen valmisteluaika lasketaan, kun molemmat luvut on annettu ja jakaja on positiivinen.
+Työarki-osiossa on neljä vapaaehtoista kysymystä. Opetukseen vastataan valitsemalla yksi sana. Ohjaus, kaikki kokoukset ja hallinto arvioidaan sanallisilla liukusäätimillä. Jokainen vastaus lisää tarinapakkaan kortin. Uudet vastaukset tallentuvat valitun profiilin katsausvuodelle. Aiemmat numeeriset arviot säilyvät selaimessa ja näkyvät korteissa, kun samasta aiheesta ei ole annettu sanallista vastausta.
 
 Voit valita sivuston kieleksi suomen, ruotsin tai englannin. Kortit voivat seurata sivuston kieltä, käyttää omaa kieltään tai vaihdella valittuja kieliä. Uusi arvonta vaihtaa vitsejä, tuntivertailuja sekä kielijärjestystä sekoitetussa pakassa. Jokainen tuntivertailu näyttää oman laskuoletuksensa.
 
