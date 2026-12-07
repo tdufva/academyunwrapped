@@ -1,7 +1,7 @@
 export const humorGroups = [
   {
     id: "findings", theme: "seminar",
-    questions: ["paperIdeas", "commentQuestions", "finalFiles", "lastSlide", "reviewerTwo"],
+    questions: ["paperIdeas", "commentQuestions", "finalFiles", "reviewerTwo"],
   },
   {
     id: "digital", theme: "tech",
@@ -34,7 +34,7 @@ export const humorStrings = {
   "humor-commentQuestions": ["Kun joku sanoi ”tämä on enemmän kommentti kuin kysymys”, mitä seurasi?", "När någon sa ”det här är mer en kommentar än en fråga”, vad följde?", "What followed “this is more of a comment than a question”?"],
   "humor-commentQuestions-card": ["Enemmän kommentti", "Mer en kommentar", "More of a comment"],
   "humor-commentQuestions-1": ["Yllättäen ihan oikea kysymys.", "Förvånande nog en riktig fråga.", "An actual question. Astonishing."],
-  "humor-commentQuestions-2": ["Johdanto, metodi ja alustavat tulokset.", "Inledning, metod och preliminära resultat.", "Introduction, methods and preliminary findings."],
+  "humor-commentQuestions-2": ["15 minuuttia julkisuudessa.", "15 minuter i rampljuset.", "15 minutes of fame."],
   "humor-commentQuestions-3": ["Keynote, johon kukaan ei ilmoittautunut.", "Ett huvudanförande som ingen anmält sig till.", "A keynote nobody signed up for."],
 
   "humor-finalFiles": ["Millä nimellä tallensit viimeisen version? Tiedät kyllä, sen viimeisen.", "Vad hette den sista versionen? Du vet, den allra sista.", "What did you call the final version? You know, the final one."],
@@ -42,12 +42,6 @@ export const humorStrings = {
   "humor-finalFiles-1": ["final.docx (rohkea oletus)", "final.docx (djärvt antagande)", "final.docx (bold assumption)"],
   "humor-finalFiles-2": ["final_uusi.docx (tietenkin)", "final_ny.docx (så klart)", "final_new.docx (of course)"],
   "humor-finalFiles-3": ["final_FINAL_oikeasti_v7.docx", "final_FINAL_påriktigt_v7.docx", "final_FINAL_for_real_v7.docx"],
-
-  "humor-lastSlide": ["”Vielä yksi dia.” Pitikö tutkimushypoteesi?", "”Bara en bild till.” Höll hypotesen?", "“Just one more slide.” Did the hypothesis hold?"],
-  "humor-lastSlide-card": ["Vielä yksi dia", "Bara en bild till", "Just one more slide"],
-  "humor-lastSlide-1": ["Piti. Tulos kaipaa replikaatiota.", "Ja. Resultatet måste replikeras.", "Yes. This needs replication."],
-  "humor-lastSlide-2": ["Kunhan liitteitä ei lasketa mukaan.", "Om man bortser från bilagorna.", "If you exclude the appendices."],
-  "humor-lastSlide-3": ["Tuli jatko-osa. Kahvitauko peruttiin.", "Det blev en uppföljare. Fikat ställdes in.", "It got a sequel. Coffee break cancelled."],
 
   "humor-reviewerTwo": ["Millaisen lahjan arvioija 2 jätti?", "Vilken present lämnade granskare 2?", "What gift did Reviewer 2 leave you?"],
   "humor-reviewerTwo-card": ["Arvioija 2", "Granskare 2", "Reviewer 2"],
@@ -57,9 +51,9 @@ export const humorStrings = {
 
   "humor-wordFrustrations": ["Kuka oikeasti päätti Word-dokumenttisi taitosta?", "Vem bestämde egentligen hur Word-dokumentet skulle se ut?", "Who was actually in charge of your Word document’s layout?"],
   "humor-wordFrustrations-card": ["Word ja hermot", "Word och tålamodet", "Word and my patience"],
-  "humor-wordFrustrations-1": ["Minä, sopimuskauden ajan.", "Jag, så länge avtalet gällde.", "Me, for the duration of the contract."],
-  "humor-wordFrustrations-2": ["Kuva valitsi itse asuinpaikkansa.", "Bilden valde själv var den ville bo.", "The figure picked where to live."],
-  "humor-wordFrustrations-3": ["Sivunumerot irtautuivat tekijäryhmästä.", "Sidnumren lämnade författargruppen.", "The page numbers quit the author team."],
+  "humor-wordFrustrations-1": ["Minä tietenkin.", "Jag, så klart.", "Me, obviously."],
+  "humor-wordFrustrations-2": ["Koitin lisätä kuvan ja kaikki on sekaisin.", "Jag försökte lägga in en bild och nu är allt kaos.", "I tried to insert a picture, and now everything’s a mess."],
+  "humor-wordFrustrations-3": ["Helvetissä taitetaan kaikki kirjat Wordilla.", "I helvetet sätts alla böcker i Word.", "In hell, every book is typeset in Word."],
 
   "humor-oneDriveFrequency": ["Kuinka monta kertaa OneDrive hukkasi tiedostosi?", "Hur många gånger tappade OneDrive bort dina filer?", "How many times did OneDrive lose your files?"],
   "humor-oneDriveFrequency-card": ["OneDrive ja kadonneet tiedostot", "OneDrive och de försvunna filerna", "OneDrive and the missing files"],

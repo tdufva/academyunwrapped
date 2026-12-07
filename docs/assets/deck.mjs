@@ -1,5 +1,5 @@
-import { formatNumber, languages, t } from "./i18n.mjs?v=14";
-import { humorAnswer, humorGroups } from "./humor.mjs?v=14";
+import { formatNumber, languages, t } from "./i18n.mjs?v=15";
+import { humorAnswer, humorGroups } from "./humor.mjs?v=15";
 import { dealLanguages, seededRandom, shuffle, totalsFor, workLevel, workSummary } from "./model.mjs?v=10";
 
 const copy = {
