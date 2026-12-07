@@ -1,4 +1,4 @@
-import { drawStory } from "./art.mjs?v=11";
+import { drawStory } from "./art.mjs?v=12";
 
 const mp4Types = ["video/mp4;codecs=avc1.420034", "video/mp4;codecs=avc1", "video/mp4"];
 const webmTypes = ["video/webm;codecs=vp8", "video/webm"];

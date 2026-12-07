@@ -110,7 +110,7 @@ input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"]), sel
 .work-answer.unanswered { color: var(--muted); }
 .work-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
 .work-choices label { position: relative; }
-.work-choices span { display: grid; min-height: 48px; place-items: center; padding: .45rem; border: 1px solid #8a65b8; border-radius: .45rem; font-weight: 750; cursor: pointer; }
+.work-choices span { display: grid; height: 100%; min-height: 48px; place-items: center; padding: .45rem; border: 1px solid #8a65b8; border-radius: .45rem; font-weight: 750; text-align: center; cursor: pointer; }
 .work-choices input:checked + span { background: var(--lime); color: #210c38; border-color: var(--lime); }
 .work-choices input:focus-visible + span { outline: 2px solid var(--lavender); outline-offset: 3px; }
 .work-clear { min-height: 44px; margin-top: .2rem; }
@@ -123,7 +123,6 @@ input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"]), sel
 .humor-progress:empty { display: none; }
 .humor-questions { display: grid; gap: .75rem; margin-block: .35rem 1rem; }
 .humor-questions .work-choices { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); }
-.humor-questions .work-choices span { text-align: center; }
 .work-slider {
   --work-fill: 0%;
   --slider-track: linear-gradient(to right, var(--lime) 0%, var(--lime) var(--work-fill), #674788 var(--work-fill), #674788 100%);

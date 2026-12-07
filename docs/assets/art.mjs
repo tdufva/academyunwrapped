@@ -338,13 +338,14 @@ function humorRows(ctx, rows, lastHeading, accent, text) {
     fit(ctx, label, 420, 20, 15, 750, regular);
     ctx.fillText(label, 54, y, 420);
     ctx.fillStyle = accent;
-    fit(ctx, answer, 425, 35, 18, 900);
-    ctx.fillText(answer, 54, y + 38, 425);
+    const { size, lines } = splitHeading(ctx, answer, { width: 425, start: 32 });
+    ctx.font = `900 ${size}px ${fonts}`;
+    for (const [line, copy] of lines.entries()) ctx.fillText(copy, 54, y + 30 + line * size * .87, 425);
     if (index < rows.length - 1) {
       ctx.save();
       ctx.globalAlpha *= .36;
       ctx.fillStyle = text;
-      ctx.fillRect(54, y + 54, 426, 1);
+      ctx.fillRect(54, y + 66, 426, 1);
       ctx.restore();
     }
   }

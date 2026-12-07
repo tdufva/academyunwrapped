@@ -1,5 +1,5 @@
-import { formatNumber, languages, t } from "./i18n.mjs?v=11";
-import { humorAnswer, humorGroups } from "./humor.mjs?v=11";
+import { formatNumber, languages, t } from "./i18n.mjs?v=12";
+import { humorAnswer, humorGroups } from "./humor.mjs?v=12";
 import { dealLanguages, seededRandom, shuffle, totalsFor, workLevel, workSummary } from "./model.mjs?v=10";
 
 const copy = {
@@ -211,8 +211,8 @@ const jokes = {
     ["Tiedosto final_ihan_oikeasti odottaa vielä kommentteja.", "Filen final_påriktigt väntar fortfarande på kommentarer.", "The file final_for_real is still awaiting comments."],
   ],
   teachAlways: [["Projektori pyysi merkitsemään sinut lähiomaiseksi.", "Projektorn ville ange dig som närmast anhörig.", "The projector listed you as its emergency contact."]],
-  meetHome: [["Villapaitakin olisi saanut oman työryhmän.", "Till och med sticktröjan hade fått en egen arbetsgrupp.", "Even the sweater would have got its own working group."]],
-  adminSystem: [["Kirjaudu sisään todistaaksesi, että olet jo kirjautunut sisään.", "Logga in för att bevisa att du redan är inloggad.", "Sign in to prove you’re already signed in."]],
+  meetHome: [["Kokousten vähentämisestä keskustellaan seuraavassa kokouksessa.", "Nästa möte handlar om att minska antalet möten.", "The next meeting will cover how to cut down on meetings."]],
+  adminSystem: [["Vastaväittäjä pyysi täyttämään uuden lomakkeen.", "Opponenten bad mig fylla i en ny blankett.", "The examiner asked me to fill out another form."]],
 };
 
 function word(key, language, count) {

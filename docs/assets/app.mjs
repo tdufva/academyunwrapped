@@ -1,14 +1,14 @@
-import { drawHero, drawStory } from "./art.mjs?v=11";
-import { formatDate, formatNumber, languages, t } from "./i18n.mjs?v=11";
-import { yearCards } from "./deck.mjs?v=11";
-import { humorAnswer, humorChoices, humorGroups, humorQuestions } from "./humor.mjs?v=11";
+import { drawHero, drawStory } from "./art.mjs?v=12";
+import { formatDate, formatNumber, languages, t } from "./i18n.mjs?v=12";
+import { yearCards } from "./deck.mjs?v=12";
+import { humorAnswer, humorChoices, humorGroups, humorQuestions } from "./humor.mjs?v=12";
 import {
   activeRecords, categories, helsinkiToday, periodFor, totalsFor, workLevel, workScales,
 } from "./model.mjs?v=10";
 import {
   fetchOrcidWorks, fetchPublications, mergeResearch, parseAaltoFile, profileQuery, profileUrl, searchProfiles, tomi,
 } from "./profiles.mjs?v=8";
-import { canShareMedia, downloadMedia, recordCards, renderInstagramStory, videoOptions } from "./video.mjs?v=11";
+import { canShareMedia, downloadMedia, recordCards, renderInstagramStory, videoOptions } from "./video.mjs?v=12";
 
 const $ = id => document.getElementById(id);
 const today = helsinkiToday();
@@ -393,7 +393,7 @@ function buildWorkFields() {
       const endpoints = document.createElement("div");
       endpoints.className = "work-scale";
       endpoints.setAttribute("aria-hidden", "true");
-      for (const key of ["workSkip", "workMax"]) {
+      for (const key of ["workSkip", `${name}Max`]) {
         const endpoint = document.createElement("span");
         endpoint.dataset.text = key;
         endpoints.append(endpoint);
@@ -451,7 +451,8 @@ function renderWork() {
       renderChoices(`humor-${question}`, choice);
       if (choice) count++;
     }
-    $(`humor-${group.id}-progress`).textContent = count ? text("humorProgress", { count, total: group.questions.length }) : "";
+    const progress = `humor-${group.id}-progress`;
+    $(progress).textContent = count ? text(progress, { count, total: group.questions.length }) : "";
   }
 
   for (const slider of workForm.querySelectorAll('input[type="range"]')) {
