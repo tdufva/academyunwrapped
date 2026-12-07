@@ -18,7 +18,9 @@ Kun hakemistoa päivitetään, lataa sivukartasta englanninkieliset `persons.xml
 
 ## Työarki, kielet ja video
 
-Työarki-osiossa on neljä vapaaehtoista kysymystä. Opetukseen vastataan valitsemalla yksi sana. Ohjaus, kaikki kokoukset ja hallinto arvioidaan sanallisilla liukusäätimillä. Jokainen vastaus lisää tarinapakkaan kortin. Uudet vastaukset tallentuvat valitun profiilin katsausvuodelle. Aiemmat numeeriset arviot säilyvät selaimessa ja näkyvät korteissa, kun samasta aiheesta ei ole annettu sanallista vastausta.
+Työarki-osio alkaa neljällä vapaaehtoisella kysymyksellä. Opetukseen vastataan valitsemalla yksi sana. Ohjaus, kaikki kokoukset ja hallinto arvioidaan sanallisilla liukusäätimillä. Jokainen näistä vastauksista lisää tarinapakkaan kortin. Vastaukset tallentuvat valitun profiilin katsausvuodelle. Aiemmat numeeriset arviot säilyvät selaimessa ja näkyvät korteissa, kun samasta aiheesta ei ole annettu sanallista vastausta.
+
+Työarki-osion lopussa voi avata Akateemisen arjen sivulöydökset ja Digiarjen klassikot. Lisäkysymyksissä on kolme sanallista vaihtoehtoa, ja jokaisen kysymyksen voi ohittaa. Valitut vastaukset kootaan teemoittain tarinakorteille.
 
 Voit valita sivuston kieleksi suomen, ruotsin tai englannin. Kortit voivat seurata sivuston kieltä, käyttää omaa kieltään tai vaihdella valittuja kieliä. Uusi arvonta vaihtaa vitsejä, tuntivertailuja sekä kielijärjestystä sekoitetussa pakassa. Jokainen tuntivertailu näyttää oman laskuoletuksensa.
 

@@ -1,4 +1,4 @@
-import { drawStory } from "./art.mjs?v=10";
+import { drawStory } from "./art.mjs?v=11";
 
 const mp4Types = ["video/mp4;codecs=avc1.420034", "video/mp4;codecs=avc1", "video/mp4"];
 const webmTypes = ["video/webm;codecs=vp8", "video/webm"];
@@ -64,7 +64,7 @@ export async function recordCards({ selection, year, length, signal, progress, m
       let total = 0;
       const timeline = selection.map(item => {
         const start = total;
-        total += item.card.style === "picks" ? 6400 : 4400;
+        total += ["picks", "humor"].includes(item.card.style) ? 6400 : 4400;
         return { ...item, start, end: total };
       });
       const started = performance.now();

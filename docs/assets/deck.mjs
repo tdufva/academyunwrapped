@@ -1,4 +1,5 @@
-import { formatNumber, languages, t } from "./i18n.mjs?v=10";
+import { formatNumber, languages, t } from "./i18n.mjs?v=11";
+import { humorAnswer, humorGroups } from "./humor.mjs?v=11";
 import { dealLanguages, seededRandom, shuffle, totalsFor, workLevel, workSummary } from "./model.mjs?v=10";
 
 const copy = {
@@ -231,6 +232,8 @@ function setupCards(records, work, period, seed) {
   const supervisionLevel = workLevel(work, "supervisionLevel");
   const meetingLevel = workLevel(work, "meetingLevel");
   const adminLevel = workLevel(work, "adminLevel");
+  const legacyHumor = question => humorAnswer(work, question) ? null : work[question];
+  const legacyPdfHours = humorAnswer(work, "pdfMinutes") ? null : pdfHours;
   const sortedPublications = records.filter(record => record.category === "publication")
     .sort((a, b) => Number(b.kind === "article" || /artikkeli|article/i.test(b.type ?? "")) -
       Number(a.kind === "article" || /artikkeli|article/i.test(a.type ?? "")));
@@ -276,7 +279,7 @@ function setupCards(records, work, period, seed) {
       ["reviews", work.reviews], ["email", adminLevel ? null : emailHours, "h"],
     ]);
     addStats("meetingStats", [
-      ["meetingCount", work.meetingCount], ["meetingAverage", meetingMinutes, "min", meetingEstimate], ["emailMeetings", work.emailMeetings],
+      ["meetingCount", work.meetingCount], ["meetingAverage", meetingMinutes, "min", meetingEstimate], ["emailMeetings", legacyHumor("emailMeetings")],
     ]);
   }
   if (adminLevel) addLevel("admin", adminLevel, "adminMood");
@@ -295,17 +298,17 @@ function setupCards(records, work, period, seed) {
     ["coffeeTotal", coffeeTotal], ["coffeeDay", work.coffee], ["officeDays", work.coffee != null ? officeDays : null],
   ]);
   if (!adminLevel) addStats("files", [
-    ["finalFiles", work.finalFiles], ["reopened", work.reopened], ["pdfTotal", pdfHours, "h"],
+    ["finalFiles", legacyHumor("finalFiles")], ["reopened", legacyHumor("reopened")], ["pdfTotal", legacyPdfHours, "h"],
   ]);
   addStats("seminar", [
-    ["commentQuestions", work.commentQuestions], ["wrongScreen", work.wrongScreen],
+    ["commentQuestions", legacyHumor("commentQuestions")], ["wrongScreen", legacyHumor("wrongScreen")],
   ]);
   addStats("ideas", [
-    ["paperIdeas", work.paperIdeas], ["reviewSurprises", work.reviewSurprises],
+    ["paperIdeas", legacyHumor("paperIdeas")], ["reviewSurprises", legacyHumor("reviewSurprises")],
   ]);
   if (!adminLevel) addStats("tech", [
-    ["wordFrustrations", work.wordFrustrations], ["oneDriveLosses", work.oneDriveLosses],
-    ["teamsMissing", work.teamsMissing], ["verifiedSignIns", work.verifiedSignIns],
+    ["wordFrustrations", legacyHumor("wordFrustrations")], ["oneDriveLosses", legacyHumor("oneDriveLosses")],
+    ["teamsMissing", legacyHumor("teamsMissing")], ["verifiedSignIns", legacyHumor("verifiedSignIns")],
   ]);
   const legacyEmail = adminLevel ? null : work.emailMinutes;
   if (work.vacation || legacyEmail != null) {
@@ -318,7 +321,7 @@ function setupCards(records, work, period, seed) {
     ["meetsBasis", meetingLevel ? null : meetings, meetingEstimate], ["emailBasis", adminLevel ? null : emailHours],
     ["proposalsBasis", proposalTotal], ["teachingBasis", teachingLevel ? null : teachingHours, teachingEstimate],
     ["prepBasis", teachingLevel ? null : prepHours, preparationEstimate], ["writingBasis", writingHours, writingEstimate],
-    ["adminBasis", adminLevel ? null : adminHours], ["pdfBasis", adminLevel ? null : pdfHours],
+    ["adminBasis", adminLevel ? null : adminHours], ["pdfBasis", adminLevel ? null : legacyPdfHours],
   ].filter(([, hours]) => hours > 0);
   if (bases.length) {
     const random = seededRandom(seed ^ 0xB34A16);
@@ -338,6 +341,21 @@ function setupCards(records, work, period, seed) {
       });
     }
   }
+  const rowsPerCard = 4;
+  for (const group of humorGroups) {
+    const answers = group.questions.flatMap(question => {
+      const choice = humorAnswer(work, question);
+      return choice ? [[question, choice]] : [];
+    });
+    const total = Math.ceil(answers.length / rowsPerCard);
+    for (let part = 1; part <= total; part++) {
+      const heading = `humor-${group.id}`;
+      cards.push({
+        id: `${heading}-${part}`, heading, theme: group.theme, style: "humor", part, total,
+        answers: answers.slice((part - 1) * rowsPerCard, part * rowsPerCard),
+      });
+    }
+  }
   return cards;
 }
 
@@ -349,19 +367,25 @@ export function yearCards({ year, name, records, work, period, enabledLanguages,
     [id, options[Math.floor(randomJoke() * options.length)]]));
   return raw.map((card, index) => {
     const language = order[index];
-    const heading = word(card.heading, language);
+    const humor = card.style === "humor";
+    const heading = humor ? t(language, card.heading) : word(card.heading, language);
+    let label = heading;
+    if (card.style === "comparison") label = word(card.id, language);
+    if (humor && card.total > 1) label = `${heading} · ${card.part}/${card.total}`;
     const estimateJoke = card.metrics?.some(([, , , estimated]) => estimated) && chosenJokes[`${card.id}Estimate`];
     const joke = chosenJokes[card.level] ?? (estimateJoke || chosenJokes[card.id]);
     return {
-      id: card.id, label: card.style === "comparison" ? word(card.id, language) : heading,
+      id: card.id, label,
       heading, theme: card.theme, style: card.style, language,
       byline: card.style === "cover" ? name : undefined,
       value: card.style === "cover" ? String(year) : card.level ? t(language, card.level) : undefined,
       entries: card.entries,
       aside: card.id === "output" ? word("outputAside", language) : undefined,
-      kicker: joke?.[languages.indexOf(language)],
+      kicker: humor ? t(language, `${card.heading}-joke`) : joke?.[languages.indexOf(language)],
       assumption: card.assumption && word(card.assumption, language),
-      rows: (card.metrics ?? []).map(([label, number, unit, estimated]) => {
+      rows: humor ? card.answers.map(([question, choice]) => [
+        t(language, `humor-${question}-${choice}`), t(language, `humor-${question}-card`),
+      ]) : (card.metrics ?? []).map(([label, number, unit, estimated]) => {
         const digits = estimated && number >= 10 ? 0 : estimated && number >= 1 ? 1 : 2;
         const smallEstimate = estimated && number > 0 && number < .01;
         const rounded = formatNumber(smallEstimate ? .01 : number, language, digits);

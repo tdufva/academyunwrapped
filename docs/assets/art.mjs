@@ -330,6 +330,26 @@ function stats(ctx, card, lastHeading, accent, secondary, text, elapsed) {
   }
 }
 
+function humorRows(ctx, rows, lastHeading, accent, text) {
+  const start = Math.max(lastHeading + 88, 366);
+  for (const [index, [answer, label]] of rows.entries()) {
+    const y = start + index * 88;
+    ctx.fillStyle = text;
+    fit(ctx, label, 420, 20, 15, 750, regular);
+    ctx.fillText(label, 54, y, 420);
+    ctx.fillStyle = accent;
+    fit(ctx, answer, 425, 35, 18, 900);
+    ctx.fillText(answer, 54, y + 38, 425);
+    if (index < rows.length - 1) {
+      ctx.save();
+      ctx.globalAlpha *= .36;
+      ctx.fillStyle = text;
+      ctx.fillRect(54, y + 54, 426, 1);
+      ctx.restore();
+    }
+  }
+}
+
 function storySticker(ctx, message, { reveal, y, angle, color }) {
   if (!reveal) return;
   ctx.save();
@@ -391,6 +411,7 @@ export function drawStory(canvas, card, elapsed, { index, length, year }) {
   } else {
     const lastHeading = heading(ctx, card.heading, 235, text, card.style === "comparison" ? 44 : 53);
     if (card.style === "picks") picks(ctx, card, accent, secondary);
+    else if (card.style === "humor") humorRows(ctx, card.rows, lastHeading, accent, text);
     else if (card.style === "level") {
       const { size, lines } = splitHeading(ctx, card.value, { start: 86, width: 424, limit: 3 });
       const top = Math.max(lastHeading + 119, 457 - (lines.length - 1) * size * .39);

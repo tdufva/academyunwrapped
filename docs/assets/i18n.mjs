@@ -1,3 +1,5 @@
+import { humorStrings } from "./humor.mjs?v=11";
+
 export const languages = ["fi", "sv", "en"];
 export const languageNames = { fi: "Suomi", sv: "Svenska", en: "English" };
 
@@ -62,7 +64,7 @@ const strings = {
   importOversize: ["Valitse enintään 5 Mt:n HTML-tiedostoja.", "Välj HTML-filer på högst 5 MB.", "Choose HTML files no larger than 5 MB."],
   nextWork: ["Jatka työarkeen", "Fortsätt till arbetsvardagen", "Continue to work life"],
   workTitle: ["Miltä vuosi tuntui?", "Hur kändes året?", "How did the year feel?"],
-  formHint: ["Vastaa mutulla. Kalenteri saa pitää salaisuutensa. Jokainen vastaus avaa kortin, ja kaikki kohdat voi ohittaa.", "Gå på känsla. Kalendern får behålla sina hemligheter. Varje svar ger ett kort och du kan hoppa över alla frågor.", "Go with your gut. The calendar can keep its secrets. Each answer unlocks a card, and every question is optional."],
+  formHint: ["Vastaa mutulla. Kalenteri saa pitää salaisuutensa. Valitse sopivin ja ohita loput.", "Gå på känsla. Kalendern får behålla sina hemligheter. Välj det som passar och hoppa över resten.", "Go with your gut. The calendar can keep its secrets. Pick what fits and skip the rest."],
   teachingLevel: ["Paljonko opetit?", "Hur mycket undervisade du?", "How much did you teach?"],
   teachLittle: ["Vähän", "Lite", "A little"],
   teachEnough: ["Sopivasti", "Lagom", "Just enough"],
@@ -90,6 +92,9 @@ const strings = {
   workSkip: ["Ohita", "Hoppa över", "Skip"],
   workMax: ["Täysillä", "Fullt ös", "Full throttle"],
   workClear: ["Tyhjennä vastaus", "Rensa svaret", "Clear answer"],
+  humorTitle: ["Vielä pari sivulöydöstä?", "Några bifynd till?", "A few more findings?"],
+  humorHint: ["Poimi tutut tilanteet. Yksi napautus riittää, ja vastaukset pääsevät tarinakortteihin.", "Välj situationer du känner igen. Ett tryck räcker och svaren hamnar på berättelsekorten.", "Pick the situations you recognize. One tap is enough, and your answers go on story cards."],
+  humorProgress: ["Vastattu {count}/{total}", "Svarat på {count}/{total}", "Answered {count}/{total}"],
   assumptionNote: ["Jokaisessa leikkimielisessä vertauksessa näkyvät käytetty tuntimäärä ja laskuoletus.", "Varje lekfull jämförelse visar vilka timmar och vilket antagande den bygger på.", "Each playful comparison shows the hours and assumption behind it."],
   showCards: ["Katso tarinakortit", "Visa berättelsekorten", "View story cards"],
   deckTitle: ["Vuotesi. Isolla fontilla.", "Ditt år. Med stora bokstäver.", "Your year. In huge type."],
@@ -103,7 +108,7 @@ const strings = {
   previous: ["Edellinen", "Föregående", "Previous"],
   next: ["Seuraava", "Nästa", "Next"],
   selectCard: ["Valitse kortti", "Välj kort", "Choose a card"],
-  noWork: ["Vastaa työarjen kysymyksiin, niin saat omat opetus-, ohjaus-, kokous- ja hallintokorttisi.", "Svara på vardagsfrågorna för att få kort om undervisning, handledning, möten och administration.", "Answer the work-life questions to unlock teaching, supervision, meeting and admin cards."],
+  noWork: ["Vastaa työarjen kysymyksiin, niin saat mukaan myös omat työarki- ja huumorikorttisi.", "Svara på vardagsfrågorna för att få kort om arbetsvardagen och dess komiska sidor.", "Answer the work-life questions to unlock cards about work and its funnier moments."],
   unsupported: ["Tämä selain tukee esikatselua. Videovientiä varten avaa sivu toisella selaimella.", "Webbläsaren kan förhandsvisa korten. Använd en annan webbläsare för videoexport.", "This browser can preview cards. Use another browser to export video."],
   webm: ["Tässä selaimessa tavallinen videovienti käyttää WebM-muotoa.", "Den vanliga videoexporten i den här webbläsaren använder WebM.", "Standard video export uses WebM in this browser."],
   instagramTitle: ["Tämä kortti Instagram-tarinaksi", "Det här kortet som Instagram-story", "This card as an Instagram Story"],
@@ -136,7 +141,7 @@ const strings = {
   exportCancel: ["Vienti peruttu.", "Exporten avbröts.", "Export canceled."],
   exportHidden: ["Vienti keskeytyi, kun sivu siirtyi taustalle. Pidä se näkyvissä viennin ajan.", "Exporten avbröts när sidan hamnade i bakgrunden. Håll den synlig under exporten.", "Export stopped when the page moved to the background. Keep it visible during export."],
   exportError: ["Videon luominen keskeytyi. Yritä uudelleen.", "Videoexporten avbröts. Försök igen.", "Video export stopped. Please try again."],
-  local: ["Syöttämäsi luvut ja omat lisäykset tallentuvat tähän selaimeen.", "Dina siffror och egna tillägg sparas i den här webbläsaren.", "Your numbers and manual additions stay in this browser."],
+  local: ["Vastauksesi ja omat lisäyksesi tallentuvat tähän selaimeen.", "Dina svar och egna tillägg sparas i den här webbläsaren.", "Your answers and manual additions stay in this browser."],
   portal: ["Aallon tutkimusportaali", "Aaltos forskningsportal", "Aalto Research Portal"],
   publication: ["Julkaisut", "Publikationer", "Publications"],
   conference: ["Konferenssit ja seminaarit", "Konferenser och seminarier", "Conferences and seminars"],
@@ -149,7 +154,8 @@ const strings = {
 };
 
 export function t(language, key, values = {}) {
-  const pattern = strings[key]?.[languages.indexOf(language)] ?? strings[key]?.[0] ?? key;
+  const variants = strings[key] ?? humorStrings[key];
+  const pattern = variants?.[languages.indexOf(language)] ?? variants?.[0] ?? key;
   return pattern.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? "");
 }
 

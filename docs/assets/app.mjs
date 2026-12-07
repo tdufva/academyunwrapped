@@ -1,13 +1,14 @@
-import { drawHero, drawStory } from "./art.mjs?v=10";
-import { formatDate, formatNumber, languages, t } from "./i18n.mjs?v=10";
-import { yearCards } from "./deck.mjs?v=10";
+import { drawHero, drawStory } from "./art.mjs?v=11";
+import { formatDate, formatNumber, languages, t } from "./i18n.mjs?v=11";
+import { yearCards } from "./deck.mjs?v=11";
+import { humorAnswer, humorChoices, humorGroups, humorQuestions } from "./humor.mjs?v=11";
 import {
   activeRecords, categories, helsinkiToday, periodFor, totalsFor, workLevel, workScales,
 } from "./model.mjs?v=10";
 import {
   fetchOrcidWorks, fetchPublications, mergeResearch, parseAaltoFile, profileQuery, profileUrl, searchProfiles, tomi,
 } from "./profiles.mjs?v=8";
-import { canShareMedia, downloadMedia, recordCards, renderInstagramStory, videoOptions } from "./video.mjs?v=10";
+import { canShareMedia, downloadMedia, recordCards, renderInstagramStory, videoOptions } from "./video.mjs?v=11";
 
 const $ = id => document.getElementById(id);
 const today = helsinkiToday();
@@ -328,6 +329,36 @@ function researchPanel() {
   $("records").replaceChildren(...items);
 }
 
+function appendChoices(field, name, options, clearAnswer) {
+  const choices = document.createElement("div");
+  choices.className = "work-choices";
+  for (const [index, option] of options.entries()) {
+    const label = document.createElement("label");
+    const radio = document.createElement("input");
+    radio.className = "sr-only";
+    radio.type = "radio";
+    radio.name = name;
+    radio.value = String(index + 1);
+    const caption = document.createElement("span");
+    caption.dataset.text = option;
+    label.append(radio, caption);
+    choices.append(label);
+  }
+  const clear = document.createElement("button");
+  clear.id = `clear-${name}`;
+  clear.type = "button";
+  clear.className = "text-button work-clear";
+  clear.dataset.text = "workClear";
+  clear.hidden = true;
+  clear.addEventListener("click", () => {
+    clearAnswer(yearData().work);
+    persist();
+    renderWork();
+    workForm.elements[name][0].focus();
+  });
+  field.append(choices, clear);
+}
+
 function buildWorkFields() {
   for (const [name, levels] of Object.entries(workScales)) {
     const field = document.createElement("fieldset");
@@ -338,33 +369,9 @@ function buildWorkFields() {
     field.append(question);
 
     if (name === "teachingLevel") {
-      const choices = document.createElement("div");
-      choices.className = "work-choices";
-      for (const [index, level] of levels.entries()) {
-        const label = document.createElement("label");
-        const radio = document.createElement("input");
-        radio.className = "sr-only";
-        radio.type = "radio";
-        radio.name = name;
-        radio.value = String(index + 1);
-        const caption = document.createElement("span");
-        caption.dataset.text = level;
-        label.append(radio, caption);
-        choices.append(label);
-      }
-      const clear = document.createElement("button");
-      clear.id = "work-teaching-clear";
-      clear.type = "button";
-      clear.className = "text-button";
-      clear.dataset.text = "workClear";
-      clear.hidden = true;
-      clear.addEventListener("click", () => {
-        delete yearData().work.teachingLevel;
-        persist();
-        renderWork();
-        workForm.elements.teachingLevel[0].focus();
+      appendChoices(field, name, levels, work => {
+        delete work.teachingLevel;
       });
-      field.append(choices, clear);
     } else {
       const hint = document.createElement("p");
       hint.id = `work-${name}-hint`;
@@ -397,14 +404,55 @@ function buildWorkFields() {
   }
 }
 
+function buildHumorFields() {
+  for (const group of humorGroups) {
+    const details = document.createElement("details");
+    details.className = "humor-group";
+    const summary = document.createElement("summary");
+    const title = document.createElement("span");
+    title.dataset.text = `humor-${group.id}`;
+    const progress = document.createElement("span");
+    progress.className = "humor-progress";
+    progress.id = `humor-${group.id}-progress`;
+    summary.append(title, progress);
+    const questions = document.createElement("div");
+    questions.className = "humor-questions";
+    for (const question of group.questions) {
+      const name = `humor-${question}`;
+      const field = document.createElement("fieldset");
+      field.className = "work-question";
+      const legend = document.createElement("legend");
+      legend.dataset.text = name;
+      field.append(legend);
+      appendChoices(field, name, humorChoices.map(choice => `${name}-${choice}`), work => {
+        delete work.humor[question];
+      });
+      questions.append(field);
+    }
+    details.append(summary, questions);
+    $("humor-fields").append(details);
+  }
+}
+
+function renderChoices(name, selected) {
+  for (const radio of workForm.elements[name]) radio.checked = Number(radio.value) === selected;
+  $(`clear-${name}`).hidden = selected == null;
+}
+
 function renderWork() {
   const dates = period();
   const { work } = yearData();
   $("work-period").textContent = `${formatDate(dates.start, language)}–${formatDate(dates.end, language)}`;
-  for (const radio of workForm.elements.teachingLevel) {
-    radio.checked = Number(radio.value) === work.teachingLevel;
+  renderChoices("teachingLevel", work.teachingLevel);
+  for (const group of humorGroups) {
+    let count = 0;
+    for (const question of group.questions) {
+      const choice = humorAnswer(work, question);
+      renderChoices(`humor-${question}`, choice);
+      if (choice) count++;
+    }
+    $(`humor-${group.id}-progress`).textContent = count ? text("humorProgress", { count, total: group.questions.length }) : "";
   }
-  $("work-teaching-clear").hidden = !workLevel(work, "teachingLevel");
 
   for (const slider of workForm.querySelectorAll('input[type="range"]')) {
     const level = workLevel(work, slider.name);
@@ -419,11 +467,16 @@ function renderWork() {
 }
 
 function readWork({ target: input }) {
-  if (!Object.hasOwn(workScales, input.name)) return;
-  const { work } = yearData();
   const level = Number(input.value);
-  if (workScales[input.name][level - 1]) work[input.name] = level;
-  else delete work[input.name];
+  const { work } = yearData();
+  if (Object.hasOwn(workScales, input.name)) {
+    if (workScales[input.name][level - 1]) work[input.name] = level;
+    else delete work[input.name];
+  } else {
+    const question = input.name.slice("humor-".length);
+    if (!input.name.startsWith("humor-") || !humorQuestions.includes(question) || !humorChoices.includes(level)) return;
+    (work.humor ??= {})[question] = level;
+  }
   persist();
   renderWork();
 }
@@ -496,7 +549,9 @@ function renderStory() {
   cardIndex = Math.min(cardIndex, cards.length - 1);
   const types = videoOptions();
   const notes = [];
-  if (!Object.entries(work).some(([key, value]) => key !== "weeks" && (Number.isFinite(value) || value === true))) notes.push(text("noWork"));
+  const hasWork = Object.entries(work).some(([key, value]) => key !== "weeks" && (Number.isFinite(value) || value === true))
+    || humorQuestions.some(question => humorAnswer(work, question));
+  if (!hasWork) notes.push(text("noWork"));
   if (!types.length) notes.push(text("unsupported"));
   else if (!types.some(type => type.startsWith("video/mp4"))) notes.push(text("webm"));
   $("story-note").textContent = notes.join(" ");
@@ -532,7 +587,8 @@ function selectCard(index) {
   cardIndex = index;
   const card = cards[index];
   const canvas = $("story-canvas");
-  const description = [card.heading, card.value, card.byline, ...card.rows.map(row => row.join(" ")),
+  const rows = card.rows.map(([value, label]) => card.style === "humor" ? `${label}: ${value}` : `${value} ${label}`);
+  const description = [card.heading, card.value, card.byline, ...rows,
     ...(card.entries ?? []).map(item => item.title), card.assumption, card.aside, card.kicker];
   canvas.lang = card.language;
   canvas.setAttribute("aria-label", description.filter(Boolean).map(part => /[.!?…]$/u.test(part) ? part : `${part}.`).join(" "));
@@ -689,6 +745,7 @@ async function shareSelection(panel) {
 }
 
 buildWorkFields();
+buildHumorFields();
 yearField.max = currentYear;
 yearField.value = year;
 $("hero-year").textContent = year;

@@ -7,7 +7,7 @@
   <meta name="description" content="Kokoa akateeminen vuotesi animoiduiksi tarinakorteiksi.">
   <title>Academy Unwrapped</title>
   <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./assets/style.css?v=10">
+  <link rel="stylesheet" href="./assets/style.css?v=11">
 </head>
 <body>
   <header class="site-header">
@@ -110,6 +110,11 @@
             </div>
             <form id="work-form">
               <div class="work-questions" id="work-fields"></div>
+              <section class="work-humor" aria-labelledby="humor-title">
+                <h4 id="humor-title" data-text="humorTitle"></h4>
+                <p class="work-hint" data-text="humorHint"></p>
+                <div id="humor-fields"></div>
+              </section>
               <div class="panel-actions"><button class="button button-primary" type="submit" data-text="showCards"></button></div>
             </form>
           </section>
@@ -187,6 +192,6 @@
     <a class="text-link" href="https://research.aalto.fi/en/" target="_blank" rel="noopener noreferrer" data-text="portal"></a>
   </footer>
 
-  <script type="module" src="./assets/app.mjs?v=10"></script>
+  <script type="module" src="./assets/app.mjs?v=11"></script>
 </body>
 </html>
