@@ -67,8 +67,8 @@ export const humorStrings = {
   "humor-oneDriveLosses-2": ["Löytyi väärästä kansiosta. Tietysti.", "Det låg i fel mapp. Så klart.", "It was in the wrong folder. Of course."],
   "humor-oneDriveLosses-3": ["Teams-kanava lähti tiedoston perään.", "Teams-kanalen försvann efter filen.", "The Teams channel went after the file."],
 
-  "humor-verifiedSignIns": ["Kuinka vakuuttunut järjestelmä oli siitä, että olet sinä?", "Hur övertygat var systemet om att du var du?", "How convinced was the system that you were you?"],
-  "humor-verifiedSignIns-card": ["Kirjautumisen lisävahvistukset", "Extra inloggningskontroller", "Extra sign-in checks"],
+  "humor-verifiedSignIns": ["Miten kaksivaiheinen tunnistautuminen (2FA) sujui? Uskoiko järjestelmä puhelinvahvistuksen tai koodin jälkeen, että olet sinä?", "Hur gick tvåfaktorsautentiseringen (2FA)? Trodde systemet att det var du efter att du bekräftat inloggningen i mobilen eller med en kod?", "How did two-factor authentication (2FA) go? After you confirmed the sign-in on your phone or with a code, did the system believe it was you?"],
+  "humor-verifiedSignIns-card": ["Kaksivaiheinen tunnistautuminen (2FA)", "Tvåfaktorsautentisering (2FA)", "Two-factor authentication (2FA)"],
   "humor-verifiedSignIns-1": ["Uskoi kerrasta. Epäilyttävää.", "Trodde mig direkt. Misstänkt.", "Believed me first time. Suspicious."],
   "humor-verifiedSignIns-2": ["Puhelin nimitettiin rinnakkaisohjaajaksi.", "Telefonen utsågs till bihandledare.", "My phone was appointed co-supervisor."],
   "humor-verifiedSignIns-3": ["Vahvistin vahvistuksen. Olin yhä epäilyttävä.", "Jag bekräftade bekräftelsen. Fortfarande suspekt.", "Verified the verification. Still a suspect."],

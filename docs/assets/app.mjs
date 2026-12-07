@@ -1,7 +1,7 @@
 import { drawHero, drawStory } from "./art.mjs?v=12";
-import { formatDate, formatNumber, languages, t } from "./i18n.mjs?v=12";
-import { yearCards } from "./deck.mjs?v=12";
-import { humorAnswer, humorChoices, humorGroups, humorQuestions } from "./humor.mjs?v=12";
+import { formatDate, formatNumber, languages, t } from "./i18n.mjs?v=13";
+import { yearCards } from "./deck.mjs?v=13";
+import { humorAnswer, humorChoices, humorGroups, humorQuestions } from "./humor.mjs?v=13";
 import {
   activeRecords, categories, helsinkiToday, periodFor, totalsFor, workLevel, workScales,
 } from "./model.mjs?v=10";
